@@ -1,0 +1,2099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TriageDesk — Operations Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   CSS CUSTOM PROPERTIES
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  /* Core palette */
+  --bg-void: #050810;
+  --bg-deep: #0a0e17;
+  --bg-surface: #0f1420;
+  --bg-elevated: #151b2b;
+  --bg-card: #1a2138;
+  --bg-hover: #1f2847;
+
+  /* Borders */
+  --border-dim: rgba(255,255,255,0.04);
+  --border-subtle: rgba(255,255,255,0.07);
+  --border-default: rgba(255,255,255,0.1);
+  --border-strong: rgba(255,255,255,0.16);
+
+  /* Signal colors */
+  --cyan: #00e5ff;
+  --cyan-dim: rgba(0,229,255,0.15);
+  --cyan-glow: rgba(0,229,255,0.3);
+  --amber: #ffab00;
+  --amber-dim: rgba(255,171,0,0.12);
+  --amber-glow: rgba(255,171,0,0.25);
+  --crimson: #ff1744;
+  --crimson-dim: rgba(255,23,68,0.12);
+  --crimson-glow: rgba(255,23,68,0.25);
+  --green: #00e676;
+  --green-dim: rgba(0,230,118,0.12);
+  --green-glow: rgba(0,230,118,0.25);
+  --violet: #b388ff;
+  --violet-dim: rgba(179,136,255,0.12);
+
+  /* Text */
+  --text-primary: #e8ecf4;
+  --text-secondary: #8892a8;
+  --text-tertiary: #5a6478;
+  --text-ghost: #3a4258;
+
+  /* Typography */
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --font-sans: 'DM Sans', -apple-system, sans-serif;
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESET & BASE
+   ═══════════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-void);
+  color: var(--text-primary);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* Scanline overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Grid texture on background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.015) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+::selection {
+  background: var(--cyan-dim);
+  color: var(--cyan);
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+/* ═══════════════════════════════════════════════════════════════
+   LAYOUT
+   ═══════════════════════════════════════════════════════════════ */
+.app {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  grid-template-rows: 56px 1fr;
+  height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   HEADER
+   ═══════════════════════════════════════════════════════════════ */
+.header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-lg);
+  background: var(--bg-deep);
+  border-bottom: 1px solid var(--border-subtle);
+  position: relative;
+  z-index: 10;
+}
+
+.header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan-dim), transparent);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.logo-icon {
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, var(--cyan), #0091ea);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bg-void);
+  font-family: var(--font-mono);
+  box-shadow: 0 0 20px var(--cyan-glow);
+}
+
+.logo-text {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.logo-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  margin-left: var(--space-xs);
+}
+
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green-glow);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+.status-dot.warning { background: var(--amber); box-shadow: 0 0 8px var(--amber-glow); }
+.status-dot.error { background: var(--crimson); box-shadow: 0 0 8px var(--crimson-glow); }
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.header-time {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-tertiary);
+  letter-spacing: 0.05em;
+}
+
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s var(--ease-out);
+}
+
+.btn-icon:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CHAT PANEL (left)
+   ═══════════════════════════════════════════════════════════════ */
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-deep);
+  border-right: 1px solid var(--border-subtle);
+  position: relative;
+  overflow: hidden;
+}
+
+.chat-panel::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -1px;
+  width: 1px;
+  height: 100%;
+  background: linear-gradient(180deg, var(--cyan-dim), transparent 30%, transparent 70%, var(--cyan-dim));
+}
+
+/* Session bar */
+.session-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) var(--space-lg);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-dim);
+  min-height: 40px;
+}
+
+.session-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.session-id {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--cyan);
+  background: var(--cyan-dim);
+  padding: 2px 8px;
+  border-radius: 3px;
+  letter-spacing: 0.04em;
+}
+
+.session-customer {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.session-actions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+/* Messages area */
+.messages-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Welcome state */
+.welcome-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-lg);
+  opacity: 0;
+  animation: fade-in 0.6s var(--ease-out) 0.2s forwards;
+}
+
+@keyframes fade-in {
+  to { opacity: 1; }
+}
+
+.welcome-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--cyan-dim), var(--bg-card));
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.welcome-title {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.welcome-sub {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  text-align: center;
+  max-width: 320px;
+  line-height: 1.6;
+}
+
+.quick-actions {
+  display: flex;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.quick-action {
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+}
+
+.quick-action:hover {
+  background: var(--bg-hover);
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: 0 0 16px var(--cyan-dim);
+}
+
+/* Message bubbles */
+.message {
+  display: flex;
+  gap: var(--space-sm);
+  max-width: 85%;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: msg-in 0.35s var(--ease-out) forwards;
+}
+
+@keyframes msg-in {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.message.user { align-self: flex-end; flex-direction: row-reverse; }
+.message.assistant { align-self: flex-start; }
+
+.message-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.message.user .message-avatar {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+}
+
+.message.assistant .message-avatar {
+  background: linear-gradient(135deg, var(--cyan-dim), var(--bg-card));
+  border: 1px solid rgba(0,229,255,0.2);
+  color: var(--cyan);
+}
+
+.message-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.message-bubble {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
+  font-size: 13px;
+  line-height: 1.6;
+  position: relative;
+}
+
+.message.user .message-bubble {
+  background: linear-gradient(135deg, #1a3a5c, #0f2847);
+  border: 1px solid rgba(0,229,255,0.12);
+  color: var(--text-primary);
+  border-bottom-right-radius: var(--radius-sm);
+}
+
+.message.assistant .message-bubble {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  border-bottom-left-radius: var(--radius-sm);
+}
+
+.message-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-ghost);
+  letter-spacing: 0.03em;
+}
+
+.message.user .message-meta { justify-content: flex-end; }
+
+.agent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  background: var(--cyan-dim);
+  border-radius: 3px;
+  color: var(--cyan);
+  font-weight: 500;
+}
+
+.agent-badge .dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cyan);
+}
+
+/* Typing indicator */
+.typing-indicator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.typing-dots {
+  display: flex;
+  gap: 3px;
+}
+
+.typing-dots span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cyan);
+  animation: typing-bounce 1.4s ease-in-out infinite;
+}
+
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Input area */
+.input-area {
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-dim);
+}
+
+.input-wrapper {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-sm);
+  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+}
+
+.input-wrapper:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px var(--cyan-dim), 0 0 24px var(--cyan-dim);
+}
+
+.input-field {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  padding: var(--space-sm) var(--space-sm);
+  resize: none;
+  min-height: 20px;
+  max-height: 120px;
+}
+
+.input-field::placeholder {
+  color: var(--text-ghost);
+}
+
+.input-actions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.btn-send {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: var(--cyan);
+  color: var(--bg-void);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s var(--ease-out);
+  flex-shrink: 0;
+}
+
+.btn-send:hover {
+  background: #33ebff;
+  box-shadow: 0 0 20px var(--cyan-glow);
+  transform: scale(1.05);
+}
+
+.btn-send:active { transform: scale(0.95); }
+
+.btn-send:disabled {
+  background: var(--bg-card);
+  color: var(--text-ghost);
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.input-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-xs);
+  padding: 0 var(--space-xs);
+}
+
+.input-hint span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-ghost);
+  letter-spacing: 0.04em;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SIDEBAR (right)
+   ═══════════════════════════════════════════════════════════════ */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-deep);
+  overflow-y: auto;
+  gap: 1px;
+}
+
+/* Sidebar sections */
+.sidebar-section {
+  background: var(--bg-deep);
+  padding: var(--space-lg);
+}
+
+.sidebar-section + .sidebar-section {
+  border-top: 1px solid var(--border-dim);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+
+.section-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.section-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--cyan-dim);
+  color: var(--cyan);
+}
+
+/* Agent Pipeline Visualization */
+.pipeline {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pipeline-node {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-dim);
+  position: relative;
+  transition: all 0.3s var(--ease-out);
+}
+
+.pipeline-node::before {
+  content: '';
+  position: absolute;
+  left: 22px;
+  top: 100%;
+  width: 1px;
+  height: 2px;
+  background: var(--border-subtle);
+}
+
+.pipeline-node:last-child::before { display: none; }
+
+.pipeline-node.active {
+  background: var(--cyan-dim);
+  border-color: rgba(0,229,255,0.25);
+  box-shadow: 0 0 20px var(--cyan-dim);
+}
+
+.pipeline-node.active .node-indicator {
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan-glow);
+}
+
+.pipeline-node.completed {
+  border-color: rgba(0,230,118,0.2);
+}
+
+.pipeline-node.completed .node-indicator {
+  background: var(--green);
+}
+
+.pipeline-node.error {
+  border-color: rgba(255,23,68,0.2);
+}
+
+.pipeline-node.error .node-indicator {
+  background: var(--crimson);
+}
+
+.node-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  flex-shrink: 0;
+  transition: all 0.3s var(--ease-out);
+}
+
+.pipeline-node.active .node-indicator {
+  animation: node-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes node-pulse {
+  0%, 100% { box-shadow: 0 0 4px var(--cyan-glow); }
+  50% { box-shadow: 0 0 12px var(--cyan-glow), 0 0 24px var(--cyan-dim); }
+}
+
+.node-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.node-name {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.node-detail {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-ghost);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 1px;
+}
+
+.node-time {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-ghost);
+  flex-shrink: 0;
+}
+
+/* Sentiment gauge */
+.sentiment-display {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.sentiment-bar-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.sentiment-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sentiment-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.sentiment-value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.sentiment-track {
+  height: 4px;
+  background: var(--bg-card);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.sentiment-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.6s var(--ease-out), background 0.3s;
+  width: 0%;
+}
+
+.sentiment-fill.calm { background: var(--green); }
+.sentiment-fill.neutral { background: var(--amber); }
+.sentiment-fill.frustrated { background: var(--crimson); }
+
+.emotion-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.emotion-tag.calm {
+  background: var(--green-dim);
+  color: var(--green);
+  border: 1px solid rgba(0,230,118,0.2);
+}
+
+.emotion-tag.neutral {
+  background: var(--amber-dim);
+  color: var(--amber);
+  border: 1px solid rgba(255,171,0,0.2);
+}
+
+.emotion-tag.frustrated {
+  background: var(--crimson-dim);
+  color: var(--crimson);
+  border: 1px solid rgba(255,23,68,0.2);
+}
+
+/* Customer context panel */
+.context-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm);
+}
+
+.context-cell {
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-dim);
+  border-radius: var(--radius-md);
+}
+
+.context-cell.full { grid-column: 1 / -1; }
+
+.context-key {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-ghost);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 2px;
+}
+
+.context-val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.context-val.mono { letter-spacing: -0.02em; }
+
+.context-val.eligible { color: var(--green); }
+.context-val.ineligible { color: var(--crimson); }
+.context-val.pending { color: var(--amber); }
+
+/* Activity log */
+.activity-log {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.log-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-xs) 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.log-time {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-ghost);
+  white-space: nowrap;
+  min-width: 44px;
+  padding-top: 1px;
+}
+
+.log-text {
+  color: var(--text-secondary);
+}
+
+.log-text .hl {
+  color: var(--cyan);
+  font-weight: 500;
+}
+
+.log-text .warn { color: var(--amber); }
+.log-text .err { color: var(--crimson); }
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE — TABLET (≤ 1024px)
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 1024px) {
+  .app {
+    grid-template-columns: 1fr 320px;
+  }
+  .sidebar-section { padding: var(--space-md); }
+  .context-grid { grid-template-columns: 1fr; }
+  .header-status { gap: var(--space-md); }
+  .status-item:nth-child(3) { display: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE — MOBILE (≤ 768px)
+   Sidebar becomes a slide-up bottom sheet
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: 56px 1fr;
+  }
+
+  /* Sidebar → bottom sheet */
+  .sidebar {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(5, 8, 16, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    align-items: flex-end;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s var(--ease-out);
+  }
+
+  .sidebar.open {
+    pointer-events: auto;
+    opacity: 1;
+  }
+
+  .sidebar-inner {
+    width: 100%;
+    max-height: 75vh;
+    background: var(--bg-deep);
+    border-top: 1px solid var(--border-default);
+    border-radius: 20px 20px 0 0;
+    overflow-y: auto;
+    transform: translateY(100%);
+    transition: transform 0.4s var(--ease-out);
+    box-shadow: 0 -20px 60px rgba(0,0,0,0.5);
+  }
+
+  .sidebar.open .sidebar-inner {
+    transform: translateY(0);
+  }
+
+  /* Sheet handle */
+  .sheet-handle {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-sm);
+    position: sticky;
+    top: 0;
+    background: var(--bg-deep);
+    z-index: 2;
+  }
+
+  .sheet-handle::after {
+    content: '';
+    width: 40px;
+    height: 4px;
+    background: var(--border-strong);
+    border-radius: 2px;
+  }
+
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--space-lg) var(--space-md);
+    border-bottom: 1px solid var(--border-dim);
+    margin-bottom: var(--space-sm);
+  }
+
+  .sheet-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* FAB toggle button */
+  .sidebar-toggle {
+    display: flex !important;
+    position: fixed;
+    bottom: 90px;
+    right: var(--space-md);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--cyan);
+    color: var(--bg-void);
+    border: none;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 20px var(--cyan-glow), 0 0 0 1px rgba(0,229,255,0.3);
+    z-index: 150;
+    transition: all 0.2s var(--ease-out);
+  }
+
+  .sidebar-toggle:active {
+    transform: scale(0.9);
+  }
+
+  .sidebar-toggle .badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 18px;
+    height: 18px;
+    background: var(--crimson);
+    color: white;
+    border-radius: 9px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    border: 2px solid var(--bg-deep);
+  }
+
+  .sidebar-toggle .badge:empty { display: none; }
+
+  /* Header compression */
+  .header { padding: 0 var(--space-md); }
+
+  .header-status { display: none; }
+  .header-right .btn-icon:not(:last-child) { display: none; }
+
+  .logo-tag { display: none; }
+
+  /* Chat adjustments */
+  .session-bar { padding: var(--space-sm) var(--space-md); }
+  .messages-area { padding: var(--space-md); gap: var(--space-sm); }
+  .input-area { padding: var(--space-sm) var(--space-md) var(--space-md); }
+  .input-hint { display: none; }
+
+  .message { max-width: 92%; }
+
+  .welcome-sub { max-width: 280px; }
+  .quick-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .quick-action { font-size: 11px; padding: 6px 12px; }
+
+  /* Connection bar position */
+  .connection-bar { top: 56px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE — SMALL MOBILE (≤ 480px)
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 480px) {
+  .app {
+    grid-template-rows: 52px 1fr;
+  }
+
+  .header { min-height: 52px; }
+
+  .logo-text { font-size: 13px; }
+  .logo-icon { width: 24px; height: 24px; font-size: 12px; }
+
+  .header-time { font-size: 10px; }
+
+  .session-bar { flex-wrap: wrap; gap: var(--space-xs); }
+  .session-customer { font-size: 11px; }
+  .session-id { font-size: 10px; }
+
+  .messages-area { padding: var(--space-sm); }
+
+  .message-bubble { font-size: 12px; padding: 8px 12px; }
+  .message-avatar { width: 24px; height: 24px; font-size: 10px; }
+
+  .input-field { font-size: 16px; } /* Prevent iOS zoom */
+  .btn-send { width: 40px; height: 40px; }
+
+  .sidebar-toggle {
+    bottom: 80px;
+    right: var(--space-sm);
+    width: 44px;
+    height: 44px;
+  }
+
+  .sidebar-inner { max-height: 80vh; }
+  .sidebar-section { padding: var(--space-md); }
+  .pipeline-node { padding: 8px 10px; }
+  .node-name { font-size: 10px; }
+  .node-detail { font-size: 8px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE — LANDSCAPE MOBILE
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-height: 500px) and (orientation: landscape) {
+  .sidebar-inner { max-height: 90vh; }
+  .sidebar-section { padding: var(--space-sm) var(--space-md); }
+  .sidebar-section + .sidebar-section { border-top: 1px solid var(--border-dim); }
+  .pipeline { flex-direction: row; flex-wrap: wrap; }
+  .pipeline-node { flex: 1 1 30%; }
+  .pipeline-node::before { display: none; }
+}
+
+/* Hide mobile-only elements on desktop */
+.sidebar-toggle { display: none; }
+.sheet-handle { display: none; }
+.sheet-header { display: none; }
+.sidebar-inner { /* Desktop default */ }
+
+/* ═══════════════════════════════════════════════════════════════
+   UTILITY ANIMATIONS
+   ═══════════════════════════════════════════════════════════════ */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--bg-card) 25%,
+    var(--bg-hover) 50%,
+    var(--bg-card) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* Connection status bar */
+.connection-bar {
+  position: fixed;
+  top: 56px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 100;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.connection-bar.connected {
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green-glow);
+  opacity: 1;
+  animation: conn-flash 0.6s var(--ease-out);
+}
+
+.connection-bar.disconnected {
+  background: var(--crimson);
+  box-shadow: 0 0 8px var(--crimson-glow);
+  opacity: 1;
+  animation: conn-flash 0.6s var(--ease-out);
+}
+
+@keyframes conn-flash {
+  0% { opacity: 0; transform: scaleX(0); }
+  50% { opacity: 1; }
+  100% { opacity: 1; transform: scaleX(1); }
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">
+        <div class="logo-icon">TD</div>
+        <span class="logo-text">TriageDesk</span>
+        <span class="logo-tag">v1.0</span>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="status-item">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">CONNECTED</span>
+      </div>
+      <div class="status-item">
+        <span>AGENTS</span>
+        <span style="color:var(--text-primary);font-weight:600" id="agentCount">6</span>
+      </div>
+      <div class="status-item">
+        <span>SESSIONS</span>
+        <span style="color:var(--text-primary);font-weight:600" id="sessionCount">1</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="header-time" id="headerTime">--:--:--</span>
+      <button class="btn-icon" id="btnTheme" title="Toggle theme">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      </button>
+      <button class="btn-icon" id="btnSettings" title="Settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="connection-bar" id="connectionBar"></div>
+
+  <!-- CHAT PANEL -->
+  <main class="chat-panel">
+    <div class="session-bar">
+      <div class="session-info">
+        <span class="session-id" id="sessionId">SESSION—INIT</span>
+        <span class="session-customer" id="sessionCustomer">New Conversation</span>
+      </div>
+      <div class="session-actions">
+        <button class="btn-icon" id="btnNewSession" title="New session">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="btn-icon" id="btnExport" title="Export chat">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="messages-area" id="messagesArea">
+      <div class="welcome-state" id="welcomeState">
+        <div class="welcome-icon">⬡</div>
+        <div class="welcome-title">Operations Console Ready</div>
+        <div class="welcome-sub">Send a customer message to activate the triage pipeline. Agents will classify, validate, and resolve in real-time.</div>
+        <div class="quick-actions">
+          <button class="quick-action" data-msg="I want to return my laptop, it arrived damaged">Return Request</button>
+          <button class="quick-action" data-msg="Where is my order? It's been 2 weeks since I placed it.">Order Tracking</button>
+          <button class="quick-action" data-msg="I was charged twice for my last purchase">Billing Dispute</button>
+          <button class="quick-action" data-msg="How do I reset my account password?">General Inquiry</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrapper">
+        <textarea class="input-field" id="inputField" placeholder="Type a customer message..." rows="1"></textarea>
+        <div class="input-actions">
+          <button class="btn-send" id="btnSend" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="input-hint">
+        <span>ENTER to send · SHIFT+ENTER for newline</span>
+        <span id="charCount">0</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- SIDEBAR (becomes bottom sheet on mobile) -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-inner">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <span class="sheet-title">Operations Panel</span>
+        <button class="btn-icon" id="btnCloseSheet" style="width:28px;height:28px" title="Close">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    <!-- Pipeline -->
+    <div class="sidebar-section">
+      <div class="section-header">
+        <span class="section-title">Agent Pipeline</span>
+        <span class="section-badge" id="pipelineStatus">IDLE</span>
+      </div>
+      <div class="pipeline" id="pipeline">
+        <div class="pipeline-node" data-agent="triage">
+          <div class="node-indicator"></div>
+          <div class="node-info">
+            <div class="node-name">Triage Orchestrator</div>
+            <div class="node-detail">Intent Classification</div>
+          </div>
+          <div class="node-time">—</div>
+        </div>
+        <div class="pipeline-node" data-agent="sentiment">
+          <div class="node-indicator"></div>
+          <div class="node-info">
+            <div class="node-name">Sentiment Monitor</div>
+            <div class="node-detail">Emotional Analysis</div>
+          </div>
+          <div class="node-time">—</div>
+        </div>
+        <div class="pipeline-node" data-agent="policy">
+          <div class="node-indicator"></div>
+          <div class="node-info">
+            <div class="node-name">Policy Agent</div>
+            <div class="node-detail">Return Validation</div>
+          </div>
+          <div class="node-time">—</div>
+        </div>
+        <div class="pipeline-node" data-agent="resolution">
+          <div class="node-indicator"></div>
+          <div class="node-info">
+            <div class="node-name">Resolution Agent</div>
+            <div class="node-detail">Action Execution</div>
+          </div>
+          <div class="node-time">—</div>
+        </div>
+        <div class="pipeline-node" data-agent="communication">
+          <div class="node-indicator"></div>
+          <div class="node-info">
+            <div class="node-name">Communication Agent</div>
+            <div class="node-detail">Message Drafting</div>
+          </div>
+          <div class="node-time">—</div>
+        </div>
+        <div class="pipeline-node" data-agent="escalation">
+          <div class="node-indicator"></div>
+          <div class="node-info">
+            <div class="node-name">Escalation Agent</div>
+            <div class="node-detail">Human Handoff</div>
+          </div>
+          <div class="node-time">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sentiment -->
+    <div class="sidebar-section">
+      <div class="section-header">
+        <span class="section-title">Sentiment Analysis</span>
+      </div>
+      <div class="sentiment-display">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div class="emotion-tag calm" id="emotionTag">
+            <span>●</span> CALM
+          </div>
+          <span class="sentiment-value" id="sentimentScore" style="color:var(--green)">0.00</span>
+        </div>
+        <div class="sentiment-bar-wrapper">
+          <div class="sentiment-label-row">
+            <span class="sentiment-label">Distress Level</span>
+          </div>
+          <div class="sentiment-track">
+            <div class="sentiment-fill calm" id="sentimentFill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Customer Context -->
+    <div class="sidebar-section">
+      <div class="section-header">
+        <span class="section-title">Customer Context</span>
+      </div>
+      <div class="context-grid">
+        <div class="context-cell">
+          <div class="context-key">Customer ID</div>
+          <div class="context-val mono" id="ctxCustomerId">—</div>
+        </div>
+        <div class="context-cell">
+          <div class="context-key">Order ID</div>
+          <div class="context-val mono" id="ctxOrderId">—</div>
+        </div>
+        <div class="context-cell">
+          <div class="context-key">Intent</div>
+          <div class="context-val" id="ctxIntent">—</div>
+        </div>
+        <div class="context-cell">
+          <div class="context-key">Confidence</div>
+          <div class="context-val mono" id="ctxConfidence">—</div>
+        </div>
+        <div class="context-cell">
+          <div class="context-key">Return Eligible</div>
+          <div class="context-val pending" id="ctxEligible">PENDING</div>
+        </div>
+        <div class="context-cell">
+          <div class="context-key">Fraud Risk</div>
+          <div class="context-val" id="ctxFraud">—</div>
+        </div>
+        <div class="context-cell full">
+          <div class="context-key">Current Agent</div>
+          <div class="context-val" id="ctxAgent" style="color:var(--cyan)">IDLE</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="sidebar-section">
+      <div class="section-header">
+        <span class="section-title">Activity Log</span>
+        <button class="btn-icon" id="btnClearLog" style="width:24px;height:24px" title="Clear log">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="activity-log" id="activityLog">
+        <div class="log-entry">
+          <span class="log-time">--:--</span>
+          <span class="log-text">System initialized. Awaiting first message.</span>
+        </div>
+      </div>
+    </div>
+    </div><!-- /sidebar-inner -->
+  </aside>
+</div>
+
+<!-- Mobile FAB to toggle sidebar -->
+<button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle operations panel">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 3h18v18H3zM3 9h18M9 21V9"/></svg>
+  <span class="badge" id="sidebarBadge"></span>
+</button>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   TRIAGEDESK FRONTEND — CORE APPLICATION
+   ═══════════════════════════════════════════════════════════════ */
+
+const API_BASE = window.TD_API_URL || 'http://localhost:8000';
+const WS_BASE   = API_BASE.replace(/^http/, 'ws');
+
+// ─── State ───────────────────────────────────────────────────
+const state = {
+  sessionId: 'SESS-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
+  connected: false,
+  processing: false,
+  messages: [],
+  customerId: '',
+  orderId: '',
+  sentimentScore: 0,
+  pipeline: { active: null, completed: [], timings: {} },
+};
+
+// ─── DOM refs ────────────────────────────────────────────────
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+
+const dom = {
+  messagesArea:   $('#messagesArea'),
+  welcomeState:   $('#welcomeState'),
+  inputField:     $('#inputField'),
+  btnSend:        $('#btnSend'),
+  sessionId:      $('#sessionId'),
+  sessionCustomer:$('#sessionCustomer'),
+  statusDot:      $('#statusDot'),
+  statusText:     $('#statusText'),
+  connectionBar:  $('#connectionBar'),
+  headerTime:     $('#headerTime'),
+  charCount:      $('#charCount'),
+  activityLog:    $('#activityLog'),
+  pipeline:       $('#pipeline'),
+  pipelineStatus: $('#pipelineStatus'),
+  sentimentScore: $('#sentimentScore'),
+  sentimentFill:  $('#sentimentFill'),
+  emotionTag:     $('#emotionTag'),
+  ctxCustomerId:  $('#ctxCustomerId'),
+  ctxOrderId:     $('#ctxOrderId'),
+  ctxIntent:      $('#ctxIntent'),
+  ctxConfidence:  $('#ctxConfidence'),
+  ctxEligible:    $('#ctxEligible'),
+  ctxFraud:       $('#ctxFraud'),
+  ctxAgent:       $('#ctxAgent'),
+};
+
+// ─── Clock ───────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  dom.headerTime.textContent = now.toLocaleTimeString('en-US', { hour12: false });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── Session init ────────────────────────────────────────────
+dom.sessionId.textContent = state.sessionId;
+
+// ─── Activity log ────────────────────────────────────────────
+function addLog(text, type = '') {
+  const now = new Date();
+  const time = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<span class="log-time">${time}</span><span class="log-text">${text}</span>`;
+  dom.activityLog.prepend(entry);
+  // Cap at 50 entries
+  while (dom.activityLog.children.length > 50) {
+    dom.activityLog.removeChild(dom.activityLog.lastChild);
+  }
+}
+
+$('#btnClearLog').addEventListener('click', () => {
+  dom.activityLog.innerHTML = '';
+  addLog('Log cleared.');
+});
+
+// ─── Pipeline visualization ──────────────────────────────────
+function resetPipeline() {
+  state.pipeline = { active: null, completed: [], timings: {} };
+  $$('.pipeline-node').forEach(n => {
+    n.classList.remove('active', 'completed', 'error');
+    n.querySelector('.node-time').textContent = '—';
+  });
+  dom.pipelineStatus.textContent = 'IDLE';
+  dom.pipelineStatus.style.background = 'var(--cyan-dim)';
+  dom.pipelineStatus.style.color = 'var(--cyan)';
+}
+
+function activatePipelineNode(agentName, detail) {
+  const node = $(`.pipeline-node[data-agent="${agentName}"]`);
+  if (!node) return;
+  node.classList.add('active');
+  node.classList.remove('completed', 'error');
+  if (detail) node.querySelector('.node-detail').textContent = detail;
+  state.pipeline.active = agentName;
+  state.pipeline.timings[agentName] = Date.now();
+  dom.pipelineStatus.textContent = 'RUNNING';
+  dom.pipelineStatus.style.background = 'var(--amber-dim)';
+  dom.pipelineStatus.style.color = 'var(--amber)';
+  dom.ctxAgent.textContent = agentName.toUpperCase();
+  addLog(`<span class="hl">${agentName}</span> activated`);
+}
+
+function completePipelineNode(agentName, elapsed) {
+  const node = $(`.pipeline-node[data-agent="${agentName}"]`);
+  if (!node) return;
+  node.classList.remove('active');
+  node.classList.add('completed');
+  const ms = elapsed || (Date.now() - (state.pipeline.timings[agentName] || Date.now()));
+  node.querySelector('.node-time').textContent = ms < 1000 ? `${ms}ms` : `${(ms/1000).toFixed(1)}s`;
+  state.pipeline.completed.push(agentName);
+  if (state.pipeline.active === agentName) state.pipeline.active = null;
+  addLog(`<span class="hl">${agentName}</span> completed in ${ms < 1000 ? ms + 'ms' : (ms/1000).toFixed(1) + 's'}`);
+}
+
+function errorPipelineNode(agentName) {
+  const node = $(`.pipeline-node[data-agent="${agentName}"]`);
+  if (!node) return;
+  node.classList.remove('active');
+  node.classList.add('error');
+  node.querySelector('.node-time').textContent = 'ERR';
+  if (state.pipeline.active === agentName) state.pipeline.active = null;
+  addLog(`<span class="err">${agentName} failed</span>`);
+}
+
+// ─── Sentiment display ───────────────────────────────────────
+function updateSentiment(score) {
+  state.sentimentScore = score;
+  const pct = Math.round(score * 100);
+  dom.sentimentFill.style.width = pct + '%';
+  dom.sentimentScore.textContent = score.toFixed(2);
+
+  let cls, label, color;
+  if (score < 0.35) {
+    cls = 'calm'; label = 'CALM'; color = 'var(--green)';
+  } else if (score < 0.65) {
+    cls = 'neutral'; label = 'NEUTRAL'; color = 'var(--amber)';
+  } else {
+    cls = 'frustrated'; label = 'FRUSTRATED'; color = 'var(--crimson)';
+  }
+
+  dom.sentimentFill.className = 'sentiment-fill ' + cls;
+  dom.emotionTag.className = 'emotion-tag ' + cls;
+  dom.emotionTag.innerHTML = `<span>●</span> ${label}`;
+  dom.sentimentScore.style.color = color;
+}
+
+// ─── Context panel ───────────────────────────────────────────
+function updateContext(data) {
+  if (data.customer_id) { state.customerId = data.customer_id; dom.ctxCustomerId.textContent = data.customer_id; }
+  if (data.order_id) { state.orderId = data.order_id; dom.ctxOrderId.textContent = data.order_id; }
+  if (data.intent) dom.ctxIntent.textContent = data.intent.replace(/_/g, ' ').toUpperCase();
+  if (data.confidence != null) dom.ctxConfidence.textContent = (data.confidence * 100).toFixed(0) + '%';
+  if (data.eligible != null) {
+    dom.ctxEligible.textContent = data.eligible ? 'YES' : 'NO';
+    dom.ctxEligible.className = 'context-val ' + (data.eligible ? 'eligible' : 'ineligible');
+  }
+  if (data.fraud_risk) dom.ctxFraud.textContent = data.fraud_risk.toUpperCase();
+}
+
+// ─── Messages ────────────────────────────────────────────────
+function hideWelcome() {
+  if (dom.welcomeState) {
+    dom.welcomeState.style.display = 'none';
+  }
+}
+
+function addMessage(role, content, meta = {}) {
+  hideWelcome();
+  const msg = document.createElement('div');
+  msg.className = `message ${role}`;
+
+  const avatarLabel = role === 'user' ? 'US' : 'AI';
+  const time = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+  let metaHtml = `<span>${time}</span>`;
+  if (meta.agent) {
+    metaHtml += `<span class="agent-badge"><span class="dot"></span>${meta.agent}</span>`;
+  }
+  if (meta.pipeline) {
+    metaHtml += `<span>${meta.pipeline}</span>`;
+  }
+
+  msg.innerHTML = `
+    <div class="message-avatar">${avatarLabel}</div>
+    <div class="message-content">
+      <div class="message-bubble">${escapeHtml(content)}</div>
+      <div class="message-meta">${metaHtml}</div>
+    </div>
+  `;
+
+  dom.messagesArea.appendChild(msg);
+  dom.messagesArea.scrollTop = dom.messagesArea.scrollHeight;
+  state.messages.push({ role, content, meta, timestamp: Date.now() });
+}
+
+function addStreamingMessage(agent) {
+  hideWelcome();
+  const msg = document.createElement('div');
+  msg.className = 'message assistant';
+  msg.id = 'streaming-msg';
+  msg.innerHTML = `
+    <div class="message-avatar">AI</div>
+    <div class="message-content">
+      <div class="message-bubble">
+        <div class="typing-indicator">
+          <div class="typing-dots"><span></span><span></span><span></span></div>
+          <span>${agent || 'Agent'} is processing...</span>
+        </div>
+      </div>
+      <div class="message-meta">
+        <span class="agent-badge"><span class="dot"></span>${agent || 'Agent'}</span>
+      </div>
+    </div>
+  `;
+  dom.messagesArea.appendChild(msg);
+  dom.messagesArea.scrollTop = dom.messagesArea.scrollHeight;
+  return msg;
+}
+
+function finalizeStreamingMessage(content, agent) {
+  const msg = $('#streaming-msg');
+  if (!msg) {
+    addMessage('assistant', content, { agent });
+    return;
+  }
+  msg.removeAttribute('id');
+  const bubble = msg.querySelector('.message-bubble');
+  bubble.textContent = content;
+  const time = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const meta = msg.querySelector('.message-meta');
+  meta.innerHTML = `<span>${time}</span><span class="agent-badge"><span class="dot"></span>${agent || 'Agent'}</span>`;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ─── Input handling ──────────────────────────────────────────
+dom.inputField.addEventListener('input', () => {
+  dom.btnSend.disabled = !dom.inputField.value.trim() || state.processing;
+  dom.charCount.textContent = dom.inputField.value.length;
+  // Auto-resize
+  dom.inputField.style.height = 'auto';
+  dom.inputField.style.height = Math.min(dom.inputField.scrollHeight, 120) + 'px';
+});
+
+dom.inputField.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!dom.btnSend.disabled) sendMessage();
+  }
+});
+
+dom.btnSend.addEventListener('click', sendMessage);
+
+// Quick actions
+$$('.quick-action').forEach(btn => {
+  btn.addEventListener('click', () => {
+    dom.inputField.value = btn.dataset.msg;
+    dom.inputField.dispatchEvent(new Event('input'));
+    sendMessage();
+  });
+});
+
+// ─── WebSocket ───────────────────────────────────────────────
+let ws = null;
+let wsReconnectAttempts = 0;
+const WS_MAX_RECONNECT = 5;
+
+function connectWS() {
+  try {
+    ws = new WebSocket(`${WS_BASE}/ws/orchestrate`);
+  } catch (e) {
+    addLog(`<span class="err">WebSocket connection failed</span>`);
+    setConnectionStatus(false);
+    return;
+  }
+
+  ws.onopen = () => {
+    state.connected = true;
+    wsReconnectAttempts = 0;
+    setConnectionStatus(true);
+    addLog('<span class="hl">WebSocket connected</span>');
+  };
+
+  ws.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      handleWSMessage(data);
+    } catch (e) {
+      console.error('WS parse error:', e);
+    }
+  };
+
+  ws.onerror = (err) => {
+    addLog('<span class="err">WebSocket error</span>');
+  };
+
+  ws.onclose = () => {
+    state.connected = false;
+    setConnectionStatus(false);
+    if (wsReconnectAttempts < WS_MAX_RECONNECT) {
+      const delay = Math.min(1000 * Math.pow(2, wsReconnectAttempts), 16000);
+      wsReconnectAttempts++;
+      addLog(`Reconnecting in ${Math.round(delay/1000)}s (attempt ${wsReconnectAttempts})...`);
+      setTimeout(connectWS, delay);
+    } else {
+      addLog('<span class="err">Max reconnect attempts reached. Using REST fallback.</span>');
+    }
+  };
+}
+
+function setConnectionStatus(connected) {
+  dom.statusDot.className = 'status-dot' + (connected ? '' : ' error');
+  dom.statusText.textContent = connected ? 'CONNECTED' : 'DISCONNECTED';
+  dom.connectionBar.className = 'connection-bar ' + (connected ? 'connected' : 'disconnected');
+  setTimeout(() => { dom.connectionBar.style.opacity = '0'; }, 2000);
+}
+
+function handleWSMessage(data) {
+  if (data.type === 'agent_result') {
+    const agent = data.agent;
+    const result = data.result;
+    completePipelineNode(agent);
+    processAgentResult(agent, result);
+  } else if (data.type === 'orchestration_complete') {
+    if (data.triage) processAgentResult('triage', data.triage);
+    if (data.policy) processAgentResult('policy', data.policy);
+    if (data.resolution) processAgentResult('resolution', data.resolution);
+    if (data.communication) processAgentResult('communication', data.communication);
+    if (data.escalation) processAgentResult('escalation', data.escalation);
+    finishProcessing(data.pipeline);
+  }
+}
+
+function processAgentResult(agent, result) {
+  switch (agent) {
+    case 'triage':
+      updateContext({
+        intent: result.intent,
+        confidence: result.confidence,
+      });
+      if (result.emotion_score != null) updateSentiment(result.emotion_score);
+      break;
+    case 'policy':
+      updateContext({
+        eligible: result.eligible,
+        fraud_risk: result.fraud_risk,
+      });
+      break;
+    case 'communication':
+      if (result.body) {
+        finalizeStreamingMessage(result.body, 'Communication Agent');
+      }
+      break;
+    case 'escalation':
+      if (result.reason) {
+        addMessage('assistant', `Escalation: ${result.reason}`, { agent: 'Escalation Agent' });
+      }
+      break;
+    case 'resolution':
+      if (result.action_taken) {
+        addLog(`Resolution: <span class="hl">${result.action_taken}</span>`);
+      }
+      break;
+  }
+}
+
+// ─── Send message ────────────────────────────────────────────
+async function sendMessage() {
+  const text = dom.inputField.value.trim();
+  if (!text || state.processing) return;
+
+  state.processing = true;
+  dom.btnSend.disabled = true;
+  dom.inputField.value = '';
+  dom.charCount.textContent = '0';
+  dom.inputField.style.height = 'auto';
+
+  addMessage('user', text);
+  resetPipeline();
+  activatePipelineNode('triage', 'Classifying intent...');
+  activatePipelineNode('sentiment', 'Analyzing emotion...');
+
+  const streamMsg = addStreamingMessage('Triage Orchestrator');
+
+  // Generate pseudo customer/order IDs
+  const custId = 'CUST-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  const ordId = 'ORD-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+  updateContext({ customer_id: custId, order_id: ordId });
+
+  // Try WebSocket first
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({
+      message: text,
+      context: { customer_id: custId, order_id: ordId, session_id: state.sessionId },
+    }));
+    return;
+  }
+
+  // REST fallback
+  try {
+    const resp = await fetch(`${API_BASE}/orchestrate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: text,
+        context: { customer_id: custId, order_id: ordId, session_id: state.sessionId },
+      }),
+    });
+
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    handleRESTResponse(data);
+  } catch (err) {
+    addLog(`<span class="err">API error: ${escapeHtml(err.message)}</span>`);
+    completePipelineNode('triage');
+    completePipelineNode('sentiment');
+    finalizeStreamingMessage(`Connection error — the backend may be offline. Ensure the FastAPI server is running on ${API_BASE}.`, 'System');
+    state.processing = false;
+    dom.btnSend.disabled = !dom.inputField.value.trim();
+  }
+}
+
+function handleRESTResponse(data) {
+  if (data.triage) {
+    completePipelineNode('triage');
+    processAgentResult('triage', data.triage);
+  }
+  completePipelineNode('sentiment');
+
+  if (data.pipeline && data.pipeline.includes('policy')) {
+    activatePipelineNode('policy', 'Validating return...');
+    setTimeout(() => {
+      completePipelineNode('policy');
+      if (data.policy) processAgentResult('policy', data.policy);
+
+      if (data.pipeline.includes('resolution')) {
+        activatePipelineNode('resolution', 'Executing action...');
+        setTimeout(() => {
+          completePipelineNode('resolution');
+          if (data.resolution) processAgentResult('resolution', data.resolution);
+
+          activatePipelineNode('communication', 'Drafting response...');
+          setTimeout(() => {
+            completePipelineNode('communication');
+            if (data.communication) processAgentResult('communication', data.communication);
+            finishProcessing(data.pipeline);
+          }, 300);
+        }, 400);
+      } else {
+        finishProcessing(data.pipeline);
+      }
+    }, 350);
+  } else if (data.pipeline && data.pipeline.includes('escalation')) {
+    activatePipelineNode('escalation', 'Routing to human...');
+    setTimeout(() => {
+      completePipelineNode('escalation');
+      if (data.escalation) processAgentResult('escalation', data.escalation);
+      finishProcessing(data.pipeline);
+    }, 400);
+  } else {
+    finishProcessing(data.pipeline || 'triage');
+  }
+}
+
+function finishProcessing(pipeline) {
+  setTimeout(() => {
+    state.processing = false;
+    dom.btnSend.disabled = !dom.inputField.value.trim();
+    dom.pipelineStatus.textContent = 'COMPLETE';
+    dom.pipelineStatus.style.background = 'var(--green-dim)';
+    dom.pipelineStatus.style.color = 'var(--green)';
+    addLog(`Pipeline complete: <span class="hl">${pipeline}</span>`);
+  }, 200);
+}
+
+// ─── New session ─────────────────────────────────────────────
+$('#btnNewSession').addEventListener('click', () => {
+  state.sessionId = 'SESS-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  state.messages = [];
+  dom.sessionId.textContent = state.sessionId;
+  dom.sessionCustomer.textContent = 'New Conversation';
+  dom.messagesArea.innerHTML = '';
+  if (dom.welcomeState) {
+    dom.messagesArea.appendChild(dom.welcomeState);
+    dom.welcomeState.style.display = '';
+  }
+  resetPipeline();
+  updateSentiment(0);
+  updateContext({ customer_id: '—', order_id: '—', intent: '—', confidence: null, eligible: null, fraud_risk: '—' });
+  dom.ctxAgent.textContent = 'IDLE';
+  addLog('New session created: ' + state.sessionId);
+});
+
+// ─── Export ──────────────────────────────────────────────────
+$('#btnExport').addEventListener('click', () => {
+  const exportData = {
+    sessionId: state.sessionId,
+    customerId: state.customerId,
+    orderId: state.orderId,
+    messages: state.messages,
+    exportedAt: new Date().toISOString(),
+  };
+  const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `triagedesk-${state.sessionId}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  addLog('Session exported.');
+});
+
+// ─── Mobile bottom sheet ─────────────────────────────────────
+const sidebar = $('#sidebar');
+const sidebarToggle = $('#sidebarToggle');
+const sidebarBadge = $('#sidebarBadge');
+let sidebarOpen = false;
+
+function openSidebar() {
+  sidebar.classList.add('open');
+  sidebarOpen = true;
+  document.body.style.overflow = 'hidden';
+}
+
+function closeSidebar() {
+  sidebar.classList.remove('open');
+  sidebarOpen = false;
+  document.body.style.overflow = '';
+}
+
+function toggleSidebar() {
+  if (sidebarOpen) closeSidebar();
+  else openSidebar();
+}
+
+sidebarToggle.addEventListener('click', toggleSidebar);
+$('#btnCloseSheet').addEventListener('click', closeSidebar);
+
+// Close sheet when tapping backdrop
+sidebar.addEventListener('click', (e) => {
+  if (e.target === sidebar) closeSidebar();
+});
+
+// Swipe-down to close on mobile
+let touchStartY = 0;
+let touchCurrentY = 0;
+const sheetInner = sidebar.querySelector('.sidebar-inner');
+
+sheetInner.addEventListener('touchstart', (e) => {
+  touchStartY = e.touches[0].clientY;
+  sheetInner.style.transition = 'none';
+}, { passive: true });
+
+sheetInner.addEventListener('touchmove', (e) => {
+  touchCurrentY = e.touches[0].clientY;
+  const delta = touchCurrentY - touchStartY;
+  if (delta > 0 && sheetInner.scrollTop === 0) {
+    sheetInner.style.transform = `translateY(${delta}px)`;
+  }
+}, { passive: true });
+
+sheetInner.addEventListener('touchend', () => {
+  sheetInner.style.transition = '';
+  const delta = touchCurrentY - touchStartY;
+  if (delta > 100) {
+    closeSidebar();
+  }
+  sheetInner.style.transform = '';
+});
+
+// Auto-open sidebar on desktop, badge counter on mobile
+function updateSidebarBadge() {
+  const activeAgents = $$('.pipeline-node.active').length;
+  if (activeAgents > 0) {
+    sidebarBadge.textContent = activeAgents;
+  } else {
+    sidebarBadge.textContent = '';
+  }
+}
+
+// Hook into pipeline updates
+const _origActivate = activatePipelineNode;
+const _origComplete = completePipelineNode;
+activatePipelineNode = function(...args) { _origActivate(...args); updateSidebarBadge(); };
+completePipelineNode = function(...args) { _origComplete(...args); updateSidebarBadge(); };
+
+// Close sheet with ESC key
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && sidebarOpen) closeSidebar();
+});
+
+// Auto-open sidebar on first pipeline activity (mobile only)
+let autoOpenedOnce = false;
+const _origActivateNew = activatePipelineNode;
+activatePipelineNode = function(...args) {
+  _origActivateNew(...args);
+  if (window.innerWidth <= 768 && !autoOpenedOnce) {
+    autoOpenedOnce = true;
+    setTimeout(() => {
+      openSidebar();
+      setTimeout(closeSidebar, 2000); // Auto-close after 2s preview
+    }, 300);
+  }
+};
+
+// ─── Init ────────────────────────────────────────────────────
+addLog(`Session <span class="hl">${state.sessionId}</span> initialized.`);
+addLog(`Endpoint: <span class="hl">${API_BASE}</span>`);
+connectWS();
+</script>
+</body>
+</html>
