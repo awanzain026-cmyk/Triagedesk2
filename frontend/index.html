@@ -1786,6 +1786,10 @@ function processAgentResult(agent, result) {
         eligible: result.eligible,
         fraud_risk: result.fraud_risk,
       });
+      if (result.reason) {
+        const status = result.eligible ? 'eligible' : 'not eligible';
+        addLog(`Policy: <span class="${result.eligible ? 'hl' : 'err'}">${status}</span> — ${result.reason}`);
+      }
       break;
     case 'communication':
       if (result.body) {
@@ -1794,7 +1798,7 @@ function processAgentResult(agent, result) {
       break;
     case 'escalation':
       if (result.reason) {
-        addMessage('assistant', `Escalation: ${result.reason}`, { agent: 'Escalation Agent' });
+        finalizeStreamingMessage(`Escalation: ${result.reason}`, 'Escalation Agent');
       }
       break;
     case 'resolution':
@@ -1896,6 +1900,13 @@ function handleRESTResponse(data) {
             finishProcessing(data.pipeline);
           }, 300);
         }, 400);
+      } else if (data.pipeline.includes('escalation')) {
+        activatePipelineNode('escalation', 'Routing to human...');
+        setTimeout(() => {
+          completePipelineNode('escalation');
+          if (data.escalation) processAgentResult('escalation', data.escalation);
+          finishProcessing(data.pipeline);
+        }, 400);
       } else {
         finishProcessing(data.pipeline);
       }
@@ -1919,6 +1930,8 @@ function finishProcessing(pipeline) {
     dom.pipelineStatus.textContent = 'COMPLETE';
     dom.pipelineStatus.style.background = 'var(--green-dim)';
     dom.pipelineStatus.style.color = 'var(--green)';
+    const streamMsg = document.getElementById('streaming-msg');
+    if (streamMsg) finalizeStreamingMessage('', 'System');
     addLog(`Pipeline complete: <span class="hl">${pipeline}</span>`);
   }, 200);
 }
