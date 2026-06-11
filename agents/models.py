@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from typing import Optional, Dict, Any, List
 from enum import Enum
 
@@ -11,30 +11,52 @@ class Intent(str, Enum):
 
 
 class SentimentResult(BaseModel):
-    sentiment_score: float = Field(ge=0.0, le=1.0)
+    sentiment_score: float = Field(default=0.0, ge=0.0, le=1.0)
     override: bool = False
     override_reason: str = ""
 
 
 class TriageResult(BaseModel):
-    intent: Intent
-    confidence: float = Field(ge=0.0, le=1.0)
-    emotion_score: float = Field(ge=0.0, le=1.0)
-    next_agent: str
+    intent: Intent = Intent.general_inquiry
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    emotion_score: float = Field(default=0.0, ge=0.0, le=1.0)
+    next_agent: str = "GeneralFAQ"
     escalate_to_human: bool = False
     reason: str = ""
 
 
+def _to_bool(v):
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, str):
+        return v.strip().lower() in ("true", "yes", "1", "y")
+    if isinstance(v, (int, float)):
+        return v != 0
+    return False
+
+
 class PolicyResult(BaseModel):
-    eligible: bool
-    reason: str
+    eligible: bool = False
+    reason: str = ""
     fraud_risk: str = "low"
     refund_amount: str = "$0"
     escalate: bool = False
 
+    @model_validator(mode="before")
+    @classmethod
+    def coerce_fields(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            for field in ("eligible", "escalate"):
+                if field in data:
+                    data[field] = _to_bool(data[field])
+            if "refund_amount" in data and not isinstance(data["refund_amount"], str):
+                val = data["refund_amount"]
+                data["refund_amount"] = f"${val}" if isinstance(val, (int, float)) and val > 0 else str(val)
+        return data
+
 
 class ResolutionResult(BaseModel):
-    success: bool
+    success: bool = False
     action_taken: str = ""
     details: Dict[str, str] = {}
 
@@ -47,7 +69,7 @@ class CommunicationResult(BaseModel):
 
 
 class EscalationResult(BaseModel):
-    escalate: bool
+    escalate: bool = False
     priority: str = "normal"
     reason: str = ""
     ticket_id: str = ""

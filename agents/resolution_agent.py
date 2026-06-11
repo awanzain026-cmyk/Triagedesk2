@@ -18,28 +18,10 @@ class ResolutionAgent(BaseAgent):
         )
 
     def _build_system_prompt(self) -> str:
-        return """You are a resolution execution agent. Based on an approved policy decision,
-execute the appropriate action and record the result.
-
-Return JSON:
-{
-  "success": <true|false>,
-  "action_taken": "refund_issued|label_generated|replacement_ordered|none",
-  "details": {
-    "refund_id": "<if refund issued>",
-    "tracking": "<if label generated>",
-    "replacement_order_id": "<if replacement ordered>"
-  }
-}
-
-Rules:
-1. Full refund: if item is within 30 days and in original condition
-2. Partial refund: if item is used but still returnable
-3. Return label: always generate when eligible
-4. Replacement: only for defective items
-5. Refunds > $500 require escalation (set success=false)
-
-Return ONLY valid JSON, no markdown."""
+        return "Execute return/refund action based on policy approval. " \
+               "Full refund if within 30d and original condition; partial if used; generate label if eligible. " \
+               "Refunds>$500 require escalation. " \
+               'Return JSON: {"success","action_taken":"refund_issued|label_generated|replacement_ordered|none","details":{}}'
 
     async def process(
         self, message: str, context: Optional[Dict[str, Any]] = None

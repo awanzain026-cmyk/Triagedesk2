@@ -1,45 +1,49 @@
 import os
+from dotenv import load_dotenv
 
-AI_ENDPOINT = os.getenv("AI_ENDPOINT", "https://sodeom.com/apis/ai")
-AI_API_KEY = os.getenv("AI_API_KEY", "")
-AGENT_TIMEOUT = int(os.getenv("AGENT_TIMEOUT", "30"))
-AGENT_RETRIES = int(os.getenv("AGENT_RETRIES", "3"))
+load_dotenv()
+
+AI_ENDPOINT = os.getenv("AI_ENDPOINT", "https://sodeom.com/v1")
+AI_API_KEY = os.getenv("AI_API_KEY", "any")
+AGENT_TIMEOUT = int(os.getenv("AGENT_TIMEOUT", "15"))
+AGENT_RETRIES = int(os.getenv("AGENT_RETRIES", "1"))
+AGENT_RETRY_DELAY = float(os.getenv("AGENT_RETRY_DELAY", "0.5"))
 
 AGENT_CONFIG = {
     "triage": {
-        "model": "gpt-4o",
-        "temperature": 0.7,
-        "max_tokens": 1024,
-        "timeout": 30,
+        "model": "gpt-4o-mini",
+        "temperature": 0.3,
+        "max_tokens": 256,
+        "timeout": 20,
     },
     "policy": {
         "model": "gpt-4o-mini",
-        "temperature": 0.5,
-        "max_tokens": 512,
-        "timeout": 10,
+        "temperature": 0.3,
+        "max_tokens": 256,
+        "timeout": 20,
     },
     "resolution": {
         "model": "gpt-4o-mini",
         "temperature": 0.3,
-        "max_tokens": 512,
-        "timeout": 15,
+        "max_tokens": 256,
+        "timeout": 20,
     },
     "communication": {
         "model": "gpt-4o-mini",
-        "temperature": 0.7,
-        "max_tokens": 512,
-        "timeout": 10,
+        "temperature": 0.5,
+        "max_tokens": 256,
+        "timeout": 20,
     },
     "escalation": {
-        "model": "gpt-4o",
-        "temperature": 0.7,
-        "max_tokens": 1024,
-        "timeout": 10,
-    },
-    "sentiment": {
         "model": "gpt-4o-mini",
         "temperature": 0.3,
         "max_tokens": 256,
-        "timeout": 5,
+        "timeout": 20,
+    },
+    "sentiment": {
+        "model": "gpt-4o-mini",
+        "temperature": 0.1,
+        "max_tokens": 128,
+        "timeout": 15,
     },
 }

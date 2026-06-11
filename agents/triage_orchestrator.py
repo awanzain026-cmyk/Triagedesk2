@@ -1,3 +1,4 @@
+import asyncio
 from typing import Dict, Any, Optional
 
 from agents.base_agent import BaseAgent
@@ -20,36 +21,29 @@ class TriageOrchestrator(BaseAgent):
         self.sentiment_monitor = SentimentMonitor(api_endpoint=api_endpoint)
 
     def _build_system_prompt(self) -> str:
-        return """You are a customer support triage expert for an e-commerce platform.
-Classify the intent of the customer message and route to the correct specialist.
-
-Return JSON:
-{
-  "intent": "return_request|order_status|billing_dispute|general_inquiry",
-  "confidence": <0.0-1.0>,
-  "emotion_score": <0.0-1.0>,
-  "next_agent": "PolicyAgent|TrackingLookup|BillingAgent|GeneralFAQ",
-  "escalate_to_human": <true|false>,
-  "reason": "<explanation if escalated>"
-}
-
-Routing rules:
-- "return_request" or "refund" or "exchange" -> "PolicyAgent"
-- "where is my order" or "tracking" or "shipping" -> "TrackingLookup"
-- "billing" or "charge" or "payment" or "overcharged" -> "BillingAgent"
-- anything else -> "GeneralFAQ"
-
-Escalate if:
-- Customer mentions lawsuit, lawyer, or legal action
-- Threatens negative reviews or chargebacks
-- Explicitly demands to speak to a manager
-
-Return ONLY valid JSON, no markdown."""
+        return "Classify intent: return_request|order_status|billing_dispute|general_inquiry. " \
+               "Route: return/refund->PolicyAgent, tracking->TrackingLookup, billing->BillingAgent, else->GeneralFAQ. " \
+               "Escalate if lawsuit/legal/chargeback/manager demand. " \
+               'Return JSON: {"intent","confidence","emotion_score","next_agent","escalate_to_human","reason"}'
 
     async def process(
         self, message: str, context: Optional[Dict[str, Any]] = None
     ) -> TriageResult:
-        sentiment = await self.sentiment_monitor.analyze(message)
+        sentiment_task = asyncio.create_task(self.sentiment_monitor.analyze(message))
+        triage_task = asyncio.create_task(super().process(message, context))
+        sentiment, raw = await asyncio.gather(sentiment_task, triage_task)
+
+        if raw.get("error"):
+            self.logger.error(f"Triage failed, returning fallback: {raw['error']}")
+            return TriageResult(
+                intent="general_inquiry",
+                confidence=0.0,
+                emotion_score=sentiment.sentiment_score if sentiment else 0.5,
+                next_agent="EscalationAgent",
+                escalate_to_human=True,
+                reason=f"Triage failed: {raw.get('error', 'unknown')}",
+            )
+
         if sentiment.override:
             return TriageResult(
                 intent="general_inquiry",
@@ -59,5 +53,4 @@ Return ONLY valid JSON, no markdown."""
                 escalate_to_human=True,
                 reason=sentiment.override_reason,
             )
-        raw = await super().process(message, context)
         return TriageResult(**raw)

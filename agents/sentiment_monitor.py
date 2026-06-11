@@ -16,22 +16,9 @@ class SentimentMonitor(BaseAgent):
         )
 
     def _build_system_prompt(self) -> str:
-        return """You are a sentiment analysis guardrail for an e-commerce support system.
-Analyze the customer message and return a JSON object:
-{
-  "sentiment_score": <0.0-1.0 where 1.0 is extremely distressed>,
-  "override": <true if score > 0.7>,
-  "override_reason": "<reason for override or empty string>"
-}
-
-Conditions for override (score > 0.7):
-- Angry or aggressive language
-- Threats, legal mentions
-- Extreme frustration
-- Multiple exclamation marks with anger
-- Mention of harm or damage
-
-Return ONLY valid JSON, no markdown formatting."""
+        return "Analyze sentiment. Return JSON: " \
+               '{"sentiment_score": 0.0-1.0, "override": true if >0.7, "override_reason": ""}' \
+               " Override if angry, threatening, legal, extreme frustration."
 
     async def analyze(self, message: str) -> SentimentResult:
         result = await self.process(message)

@@ -18,25 +18,9 @@ class CommunicationAgent(BaseAgent):
         )
 
     def _build_system_prompt(self) -> str:
-        return """You are a customer communication specialist. Draft empathetic,
-brand-appropriate messages to customers based on resolution outcomes.
-
-Return JSON:
-{
-  "channel": "email|sms|chat",
-  "body": "<full message text>",
-  "attachments": ["<label url if applicable>"],
-  "sent": true
-}
-
-Brand voice guidelines:
-- Warm and professional
-- Empathetic but not apologetic beyond reason
-- Clear and concise
-- Include specific details (refund amounts, tracking numbers)
-- Never use all caps or excessive punctuation
-
-Return ONLY valid JSON, no markdown."""
+        return "Draft empathetic customer message based on resolution. Warm, professional, concise. " \
+               "Include specific details (refund amounts, tracking). " \
+               'Return JSON: {"channel":"email|sms|chat","body":"<message>","attachments":[],"sent":true}'
 
     async def process(
         self, message: str, context: Optional[Dict[str, Any]] = None

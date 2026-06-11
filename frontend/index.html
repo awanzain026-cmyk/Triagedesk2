@@ -1480,8 +1480,7 @@ body::before {
    TRIAGEDESK FRONTEND — CORE APPLICATION
    ═══════════════════════════════════════════════════════════════ */
 
-const API_BASE = window.TD_API_URL || 'http://localhost:8000';
-const WS_BASE   = API_BASE.replace(/^http/, 'ws');
+const API_BASE = window.TD_API_URL || '';
 
 // ─── State ───────────────────────────────────────────────────
 const state = {
@@ -1747,53 +1746,8 @@ $$('.quick-action').forEach(btn => {
   });
 });
 
-// ─── WebSocket ───────────────────────────────────────────────
+// ─── WebSocket (disabled — REST only via Cloudflare) ──────────
 let ws = null;
-let wsReconnectAttempts = 0;
-const WS_MAX_RECONNECT = 5;
-
-function connectWS() {
-  try {
-    ws = new WebSocket(`${WS_BASE}/ws/orchestrate`);
-  } catch (e) {
-    addLog(`<span class="err">WebSocket connection failed</span>`);
-    setConnectionStatus(false);
-    return;
-  }
-
-  ws.onopen = () => {
-    state.connected = true;
-    wsReconnectAttempts = 0;
-    setConnectionStatus(true);
-    addLog('<span class="hl">WebSocket connected</span>');
-  };
-
-  ws.onmessage = (event) => {
-    try {
-      const data = JSON.parse(event.data);
-      handleWSMessage(data);
-    } catch (e) {
-      console.error('WS parse error:', e);
-    }
-  };
-
-  ws.onerror = (err) => {
-    addLog('<span class="err">WebSocket error</span>');
-  };
-
-  ws.onclose = () => {
-    state.connected = false;
-    setConnectionStatus(false);
-    if (wsReconnectAttempts < WS_MAX_RECONNECT) {
-      const delay = Math.min(1000 * Math.pow(2, wsReconnectAttempts), 16000);
-      wsReconnectAttempts++;
-      addLog(`Reconnecting in ${Math.round(delay/1000)}s (attempt ${wsReconnectAttempts})...`);
-      setTimeout(connectWS, delay);
-    } else {
-      addLog('<span class="err">Max reconnect attempts reached. Using REST fallback.</span>');
-    }
-  };
-}
 
 function setConnectionStatus(connected) {
   dom.statusDot.className = 'status-dot' + (connected ? '' : ' error');
@@ -1874,18 +1828,9 @@ async function sendMessage() {
   const ordId = 'ORD-' + Math.random().toString(36).slice(2, 7).toUpperCase();
   updateContext({ customer_id: custId, order_id: ordId });
 
-  // Try WebSocket first
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({
-      message: text,
-      context: { customer_id: custId, order_id: ordId, session_id: state.sessionId },
-    }));
-    return;
-  }
-
-  // REST fallback
+  // REST API call
   try {
-    const resp = await fetch(`${API_BASE}/orchestrate`, {
+    const resp = await fetch(`/orchestrate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -2092,8 +2037,7 @@ activatePipelineNode = function(...args) {
 
 // ─── Init ────────────────────────────────────────────────────
 addLog(`Session <span class="hl">${state.sessionId}</span> initialized.`);
-addLog(`Endpoint: <span class="hl">${API_BASE}</span>`);
-connectWS();
+addLog(`Endpoint: <span class="hl">${API_BASE || window.location.origin}</span> (REST mode)`);
 </script>
 </body>
 </html>
