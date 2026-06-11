@@ -1931,7 +1931,7 @@ function finishProcessing(pipeline) {
     dom.pipelineStatus.style.background = 'var(--green-dim)';
     dom.pipelineStatus.style.color = 'var(--green)';
     const streamMsg = document.getElementById('streaming-msg');
-    if (streamMsg) finalizeStreamingMessage('', 'System');
+    if (streamMsg) streamMsg.remove();
     addLog(`Pipeline complete: <span class="hl">${pipeline}</span>`);
   }, 200);
 }
