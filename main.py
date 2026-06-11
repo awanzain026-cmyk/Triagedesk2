@@ -245,8 +245,18 @@ async def orchestrate(req: OrchestrateRequest):
             "pipeline": "triage -> policy -> resolution + communication",
         }
 
+    communication = get_agent("communication")
+    try:
+        comm_result = _to_dict(await communication.process(
+            message=req.message,
+            context={"triage": triage_result},
+        ))
+    except Exception as e:
+        comm_result = {"error": str(e), "body": "", "channel": "", "sent": False}
+
     return {
         "triage": triage_result,
+        "communication": comm_result,
         "pipeline": f"triage -> {next_agent}",
     }
 

@@ -58,6 +58,8 @@ class TriageOrchestrator(BaseAgent):
             sentiment = SentimentResult(sentiment_score=0.3, override=False, override_reason="")
             raw = await super().process(message, context)
 
+        skipped = not needs_sentiment
+
         if raw.get("error"):
             self.logger.error(f"Triage failed, returning fallback: {raw['error']}")
             return TriageResult(
@@ -67,6 +69,7 @@ class TriageOrchestrator(BaseAgent):
                 next_agent="EscalationAgent",
                 escalate_to_human=True,
                 reason=f"Triage failed: {raw.get('error', 'unknown')}",
+                sentiment_skipped=skipped,
             )
 
         if sentiment.override:
@@ -77,5 +80,6 @@ class TriageOrchestrator(BaseAgent):
                 next_agent="EscalationAgent",
                 escalate_to_human=True,
                 reason=sentiment.override_reason,
+                sentiment_skipped=skipped,
             )
-        return TriageResult(**raw)
+        return TriageResult(**raw, sentiment_skipped=skipped)

@@ -23,6 +23,7 @@ class TriageResult(BaseModel):
     next_agent: str = "GeneralFAQ"
     escalate_to_human: bool = False
     reason: str = ""
+    sentiment_skipped: bool = False
 
 
 def _to_bool(v):

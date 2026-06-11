@@ -1878,8 +1878,19 @@ function handleRESTResponse(data) {
   if (data.triage) {
     completePipelineNode('triage');
     processAgentResult('triage', data.triage);
+    if (!data.triage.sentiment_skipped) {
+      completePipelineNode('sentiment');
+    } else {
+      const sentimentNode = document.querySelector('.pipeline-node[data-agent="sentiment"]');
+      if (sentimentNode) {
+        sentimentNode.classList.remove('active');
+        sentimentNode.querySelector('.node-time').textContent = 'skip';
+        sentimentNode.querySelector('.node-detail').textContent = 'NOT NEEDED';
+      }
+    }
+  } else {
+    completePipelineNode('sentiment');
   }
-  completePipelineNode('sentiment');
 
   if (data.pipeline && data.pipeline.includes('policy')) {
     activatePipelineNode('policy', 'Validating return...');
@@ -1919,7 +1930,16 @@ function handleRESTResponse(data) {
       finishProcessing(data.pipeline);
     }, 400);
   } else {
-    finishProcessing(data.pipeline || 'triage');
+    if (data.communication && data.communication.body) {
+      activatePipelineNode('communication', 'Drafting response...');
+      setTimeout(() => {
+        completePipelineNode('communication');
+        processAgentResult('communication', data.communication);
+        finishProcessing(data.pipeline);
+      }, 350);
+    } else {
+      finishProcessing(data.pipeline);
+    }
   }
 }
 
