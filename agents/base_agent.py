@@ -103,7 +103,17 @@ class BaseAgent:
         messages = []
         if system:
             messages.append({"role": "system", "content": system})
-        messages.append({"role": "user", "content": message})
+        content = message
+        if context:
+            parts = [message]
+            for k, v in context.items():
+                if v and k not in ("session_id", "customer_id"):
+                    if isinstance(v, str):
+                        parts.append(f"\n\n[{k}]: {v}")
+                    else:
+                        parts.append(f"\n\n[{k}]: {json.dumps(v)}")
+            content = "\n".join(parts)
+        messages.append({"role": "user", "content": content})
         return messages
 
     async def _llm_call(self, messages: list) -> str:

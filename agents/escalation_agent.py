@@ -25,4 +25,12 @@ class EscalationAgent(BaseAgent):
         self, message: str, context: Optional[Dict[str, Any]] = None
     ) -> EscalationResult:
         raw = await super().process(message, context)
-        return EscalationResult(**raw)
+        if raw.get("error"):
+            return EscalationResult(
+                escalate=True,
+                priority="normal",
+                reason=raw.get("error", "Escalation agent error"),
+            )
+        allowed = {"escalate", "priority", "reason", "ticket_id"}
+        filtered = {k: v for k, v in raw.items() if k in allowed}
+        return EscalationResult(**filtered)

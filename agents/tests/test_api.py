@@ -23,10 +23,10 @@ def client():
 
 @pytest.mark.asyncio
 async def test_health_check(client):
-    resp = await client.get("/")
+    resp = await client.get("/health")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["service"] == "TriageDesk Orchestrator"
+    assert data["service"] == "TriageDesk"
     assert len(data["agents"]) == 6
 
 
@@ -54,7 +54,7 @@ async def test_process_single_agent(client):
         AsyncMock(return_value=TriageResult(**mock_triage)),
     ):
         resp = await client.post(
-            "/agents/triage/process",
+            "/orchestrate",
             json={
                 "message": "I want to return my laptop",
                 "context": {"customer_id": "CUST-001"},
@@ -62,13 +62,13 @@ async def test_process_single_agent(client):
         )
         assert resp.status_code == 200
         data = resp.json()
-        assert data["intent"] == "return_request"
+        assert data["triage"]["intent"] == "return_request"
 
 
 @pytest.mark.asyncio
 async def test_process_unknown_agent(client):
     resp = await client.post(
-        "/agents/unknown_agent/process",
+        "/nonexistent/path",
         json={"message": "hello"},
     )
     assert resp.status_code == 404

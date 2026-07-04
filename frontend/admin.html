@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — TriageDesk</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#060a10;--bg2:#0c1218;--bg3:#111a24;--bg4:#162030;--border:#1a2535;--primary:#10b981;--primary-dim:rgba(16,185,129,0.12);--cyan:#06b6d4;--blue:#3b82f6;--amber:#f59e0b;--amber-dim:rgba(245,158,11,0.15);--red:#ef4444;--purple:#a855f7;--text:#f1f5f9;--text2:#94a3b8;--text3:#475569;--radius:10px}
+html,body{height:100%}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;overflow:hidden}
+.app{display:flex;height:100%}
+.sidebar{width:240px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-brand{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.brand-mark{width:32px;height:32px;background:linear-gradient(135deg,var(--primary),var(--cyan));border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff}
+.brand-name{font-weight:700;font-size:14px}
+.brand-tag{font-size:10px;color:var(--text3)}
+.nav{padding:12px;flex:1}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--text2);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--primary-dim);color:var(--primary)}
+.nav-item svg{width:16px;height:16px;flex-shrink:0}
+.nav-footer{padding:12px;border-top:1px solid var(--border)}
+.nav-link{display:block;padding:8px 12px;border-radius:6px;font-size:12px;color:var(--text2);text-decoration:none;cursor:pointer}
+.nav-link:hover{background:var(--bg3);color:var(--text)}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.header{padding:16px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.header-left h1{font-size:18px;font-weight:700}
+.header-left p{font-size:12px;color:var(--text2);margin-top:2px}
+.header-right{display:flex;align-items:center;gap:8px}
+.badge{background:var(--primary-dim);color:var(--primary);padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600}
+.content{flex:1;overflow-y:auto;padding:20px 28px}
+.page{display:none}
+.page.active{display:block}
+.stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.stat-card .stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.stat-card .stat-value{font-size:28px;font-weight:700}
+.stat-card .stat-sub{font-size:11px;color:var(--text2);margin-top:4px}
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-header h2{font-size:14px;font-weight:600}
+.card-body{padding:18px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:10px 14px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);border-bottom:1px solid var(--border)}
+td{padding:10px 14px;font-size:13px;color:var(--text2);border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg4)}
+.badge-status{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-active{background:var(--blue);color:#fff}
+.badge-resolved{background:var(--primary-dim);color:var(--primary)}
+.badge-escalated{background:var(--amber-dim);color:var(--amber)}
+.btn{padding:8px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;border:none;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:#0ea572}
+.btn-outline{border:1px solid var(--border);background:transparent;color:var(--text2)}
+.btn-outline:hover{background:var(--bg3);color:var(--text)}
+.btn-icon{width:32px;height:32px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.btn-icon:hover{background:var(--bg3);color:var(--text)}
+.btn-sm{padding:5px 12px;font-size:11px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:4px}
+.form-group input,.form-group textarea,.form-group select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;outline:none;transition:border-color .2s}
+.form-group input:focus,.form-group textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-dim)}
+.form-group textarea{resize:vertical;min-height:60px}
+.flex-row{display:flex;gap:10px;flex-wrap:wrap}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chat-link{padding:12px 18px;background:var(--bg4);border:1px solid var(--primary);border-radius:var(--radius);text-align:center}
+.chat-link a{color:var(--primary);font-weight:600;text-decoration:none;font-size:14px}
+.chat-link a:hover{text-decoration:underline}
+.chat-link .hint{font-size:11px;color:var(--text3);margin-top:4px}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;backdrop-filter:blur(4px);justify-content:center;align-items:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:28px;width:90%;max-width:500px}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.modal-header h3{font-size:16px;font-weight:700}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+@media(max-width:900px){
+  .stats-grid{grid-template-columns:repeat(3,1fr)}
+  .sidebar{display:none}
+}
+@media(max-width:600px){
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .content{padding:12px}
+  .header{padding:12px 16px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-mark">TD</div>
+      <div><div class="brand-name" id="sidebarBusiness">TriageDesk</div><div class="brand-tag">Admin Panel</div></div>
+    </div>
+    <div class="nav">
+      <div class="nav-item active" data-tab="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</div>
+      <div class="nav-item" data-tab="conversations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Conversations</div>
+      <div class="nav-item" data-tab="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>Products</div>
+      <div class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</div>
+    </div>
+    <div class="nav-footer">
+      <div class="nav-link" id="btnChatLink">🔗 View Chat Page</div>
+      <div class="nav-link" id="btnSignOut">🚪 Sign Out</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="header">
+      <div class="header-left">
+        <h1 id="pageTitle">Overview</h1>
+        <p id="pageSub">Your business at a glance.</p>
+      </div>
+      <div class="header-right">
+        <span id="userEmail" style="font-size:12px;color:var(--text3)"></span>
+        <span class="badge" id="liveBadge">● Live</span>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- Overview -->
+      <div class="page active" id="tabOverview">
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="card">
+          <div class="card-header"><h2>Your Chat Link</h2></div>
+          <div class="chat-link" id="chatLinkSection">
+            <a id="chatLinkHref" target="_blank">Loading...</a>
+            <div class="hint">Share this link with your customers to start conversations.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conversations -->
+      <div class="page" id="tabConversations">
+        <div class="card">
+          <div class="card-header"><h2>Recent Conversations</h2></div>
+          <div class="card-body" style="padding:0;overflow-x:auto">
+            <table><thead><tr><th>Session</th><th>Customer</th><th>Last Message</th><th>Status</th><th>Last Updated</th></tr></thead><tbody id="convTableBody"><tr><td colspan="5" style="text-align:center;color:var(--text3);padding:32px">No conversations yet</td></tr></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Products -->
+      <div class="page" id="tabProducts">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <h2 style="font-size:16px;font-weight:600">Products</h2>
+          <button class="btn btn-primary" id="btnAddProduct">+ Add Product</button>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0;overflow-x:auto">
+            <table><thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Description</th><th>Actions</th></tr></thead><tbody id="productTableBody"><tr><td colspan="5" style="text-align:center;color:var(--text3);padding:32px">No products yet. Add your first product!</td></tr></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="page" id="tabSettings">
+        <div class="card">
+          <div class="card-header"><h2>Business Profile</h2></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label>Business Name</label>
+              <input type="text" id="editBusinessName">
+            </div>
+            <div class="form-group">
+              <label>Display Name</label>
+              <input type="text" id="editDisplayName">
+            </div>
+            <div class="form-group">
+              <label>Business Description</label>
+              <textarea id="editBusinessDesc" rows="3"></textarea>
+            </div>
+            <button class="btn btn-primary" id="btnSaveProfile">Save Changes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Conversation Detail Modal -->
+<div class="modal-overlay" id="convModal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header"><h3 id="convModalTitle">Conversation</h3><button class="btn-icon" id="closeConvModal"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+    <div id="convMessages" style="max-height:400px;overflow-y:auto;margin-bottom:16px;display:flex;flex-direction:column;gap:8px"></div>
+    <div class="modal-footer"><button class="btn btn-outline" id="closeConvBtn">Close</button></div>
+  </div>
+</div>
+
+<!-- Product Modal -->
+<div class="modal-overlay" id="productModal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="productModalTitle">Add Product</h3><button class="btn-icon" id="closeProductModal"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+    <input type="hidden" id="editProductId">
+    <div class="form-group"><label>Product Name</label><input type="text" id="prodName" required></div>
+    <div class="grid-2">
+      <div class="form-group"><label>Price</label><input type="text" id="prodPrice" placeholder="$49.99"></div>
+      <div class="form-group"><label>Category</label><input type="text" id="prodCategory" placeholder="Electronics"></div>
+    </div>
+    <div class="form-group"><label>Description</label><textarea id="prodDesc" rows="2"></textarea></div>
+    <div class="form-group"><label>Additional Info</label><textarea id="prodInfo" rows="3" placeholder="Size, color, materials, warranty info..."></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="cancelProduct">Cancel</button>
+      <button class="btn btn-primary" id="saveProduct">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;
+let user = JSON.parse(localStorage.getItem('user') || 'null');
+let token = localStorage.getItem('token');
+
+if (!user || !token) window.location.href = '/login';
+
+const businessName = user.name;
+
+document.getElementById('sidebarBusiness').textContent = user.business_name || user.name;
+document.getElementById('userEmail').textContent = user.email;
+document.getElementById('chatLinkHref').textContent = window.location.origin + '/' + businessName + '/chat';
+document.getElementById('chatLinkHref').href = '/' + businessName + '/chat';
+
+function $(s,p){return(p||document).querySelector(s)}
+function $$(s,p){return[...(p||document).querySelectorAll(s)]}
+
+// Tab navigation
+$$('[data-tab]').forEach(el => el.addEventListener('click', function() {
+  $$('[data-tab]').forEach(n => n.classList.remove('active'));
+  this.classList.add('active');
+  const tab = this.dataset.tab;
+  $$('.page').forEach(p => p.classList.remove('active'));
+  const page = document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+  if (page) page.classList.add('active');
+  const titles = {overview:['Overview','Your business at a glance.'],conversations:['Conversations','Recent customer interactions.'],products:['Products','Manage your product catalog.'],settings:['Settings','Business profile and configuration.']};
+  const [t,s] = titles[tab]||['',''];
+  document.getElementById('pageTitle').textContent = t;
+  document.getElementById('pageSub').textContent = s;
+  if (tab === 'conversations') loadConversations();
+  if (tab === 'products') loadProducts();
+  if (tab === 'settings') loadProfile();
+}));
+
+async function api(method, path, body) {
+  const opts = {method, headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'}};
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  if (res.status === 401) { localStorage.clear(); window.location.href='/login'; }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || 'Request failed');
+  return data;
+}
+
+// Stats
+async function loadStats() {
+  try {
+    const data = await api('GET', '/api/' + businessName + '/stats');
+    const stats = [
+      {label:'Total Conversations', value:data.total_conversations, icon:'💬'},
+      {label:'Active', value:data.active, icon:'🔄'},
+      {label:'Resolved', value:data.resolved, icon:'✅'},
+      {label:'Escalated', value:data.escalated, icon:'🚨'},
+      {label:'Products', value:data.product_count, icon:'📦'},
+    ];
+    document.getElementById('statsGrid').innerHTML = stats.map(s => `
+      <div class="stat-card">
+        <div class="stat-label">${s.icon} ${s.label}</div>
+        <div class="stat-value">${s.value}</div>
+      </div>
+    `).join('');
+  } catch(e) {
+    document.getElementById('statsGrid').innerHTML = '<div class="stat-card"><div class="stat-value">—</div><div class="stat-label">Could not load stats</div></div>';
+  }
+}
+
+// Conversations
+async function loadConversations() {
+  try {
+    const data = await api('GET', '/api/' + businessName + '/conversations');
+    const tbody = document.getElementById('convTableBody');
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:32px">No conversations yet</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.map(c => {
+      const statusBadge = c.needs_human_reply
+        ? `<span class="badge-status badge-escalated" style="cursor:help" title="Needs human reply">⚠ Needs reply</span>`
+        : `<span class="badge-status badge-${c.status}">${c.status}</span>`;
+      const msgPreview = c.last_message ? (c.last_message.length > 80 ? c.last_message.slice(0, 80) + '…' : c.last_message) : '—';
+      return `<tr style="cursor:pointer" onclick="viewConversation('${c.session_id}')">
+        <td style="font-family:monospace;font-size:12px">${c.session_id}</td>
+        <td>${c.customer_name}</td>
+        <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text2);font-size:12px">${escapeHtml(msgPreview)}</td>
+        <td>${statusBadge}</td>
+        <td style="font-size:12px;color:var(--text3)">${new Date(c.updated_at).toLocaleString()}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) {}
+}
+
+async function viewConversation(sessionId) {
+  try {
+    const data = await api('GET', '/api/' + businessName + '/conversations/' + sessionId);
+    document.getElementById('convModalTitle').textContent = 'Conversation — ' + data.customer_name + ' (' + data.session_id + ')';
+    const container = document.getElementById('convMessages');
+    container.innerHTML = data.messages.map(m => {
+      const isUser = m.role === 'user';
+      const isSystem = m.role === 'system';
+      const align = isSystem ? 'center' : (isUser ? 'flex-end' : 'flex-start');
+      const bg = isSystem ? 'var(--amber-dim)' : (isUser ? 'var(--primary)' : 'var(--bg3)');
+      const color = isSystem ? 'var(--amber)' : (isUser ? '#fff' : 'var(--text)');
+      const label = isSystem ? '⚑ INTERNAL NOTE' : (isUser ? 'Customer' : 'Support');
+      const time = m.time ? new Date(parseFloat(m.time) * 1000).toLocaleString() : '';
+      return `<div style="display:flex;flex-direction:column;align-items:${align}">
+        <div style="font-size:10px;color:var(--text3);margin-bottom:2px">${label} ${time ? '· ' + time : ''}</div>
+        <div style="background:${bg};color:${color};padding:8px 12px;border-radius:8px;font-size:13px;max-width:80%;line-height:1.4">${escapeHtml(m.content)}</div>
+      </div>`;
+    }).join('');
+    document.getElementById('convModal').classList.add('open');
+  } catch(e) {}
+}
+
+function escapeHtml(t) {
+  if (!t) return '';
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Products
+async function loadProducts() {
+  try {
+    const data = await api('GET', '/api/' + businessName + '/products');
+    const tbody = document.getElementById('productTableBody');
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:32px">No products yet. Add your first product!</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.map(p => `
+      <tr>
+        <td style="font-weight:500;color:var(--text)">${p.name}</td>
+        <td>${p.category || '—'}</td>
+        <td>${p.price || '—'}</td>
+        <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.description || '—'}</td>
+        <td>
+          <button class="btn btn-sm btn-outline" onclick="editProduct(event, ${p.id})">Edit</button>
+          <button class="btn btn-sm btn-outline" style="color:var(--red)" onclick="deleteProduct(${p.id})">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch(e) {}
+}
+
+// Product CRUD
+let editingProductId = null;
+document.getElementById('btnAddProduct').addEventListener('click', () => {
+  editingProductId = null;
+  document.getElementById('productModalTitle').textContent = 'Add Product';
+  document.getElementById('prodName').value = '';
+  document.getElementById('prodPrice').value = '';
+  document.getElementById('prodCategory').value = '';
+  document.getElementById('prodDesc').value = '';
+  document.getElementById('prodInfo').value = '';
+  document.getElementById('productModal').classList.add('open');
+});
+
+function editProduct(event, id) {
+  editingProductId = id;
+  document.getElementById('productModalTitle').textContent = 'Edit Product';
+  const row = event.target.closest('tr');
+  const cells = row.querySelectorAll('td');
+  document.getElementById('prodName').value = cells[0].textContent;
+  document.getElementById('prodCategory').value = cells[1].textContent === '—' ? '' : cells[1].textContent;
+  document.getElementById('prodPrice').value = cells[2].textContent === '—' ? '' : cells[2].textContent;
+  document.getElementById('prodDesc').value = cells[3].textContent === '—' ? '' : cells[3].textContent;
+  document.getElementById('productModal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('productModal').classList.remove('open'); }
+document.getElementById('closeProductModal').addEventListener('click', closeModal);
+document.getElementById('cancelProduct').addEventListener('click', closeModal);
+document.getElementById('closeConvModal').addEventListener('click', () => document.getElementById('convModal').classList.remove('open'));
+document.getElementById('closeConvBtn').addEventListener('click', () => document.getElementById('convModal').classList.remove('open'));
+
+document.getElementById('saveProduct').addEventListener('click', async () => {
+  const body = {
+    name: document.getElementById('prodName').value,
+    price: document.getElementById('prodPrice').value,
+    category: document.getElementById('prodCategory').value,
+    description: document.getElementById('prodDesc').value,
+    additional_info: document.getElementById('prodInfo').value,
+  };
+  try {
+    if (editingProductId) {
+      await api('PUT', '/api/' + businessName + '/products/' + editingProductId, body);
+    } else {
+      await api('POST', '/api/' + businessName + '/products', body);
+    }
+    closeModal();
+    loadProducts();
+    loadStats();
+  } catch(e) { alert(e.message); }
+});
+
+async function deleteProduct(id) {
+  if (!confirm('Delete this product?')) return;
+  try {
+    await api('DELETE', '/api/' + businessName + '/products/' + id);
+    loadProducts();
+    loadStats();
+  } catch(e) { alert(e.message); }
+}
+
+// Profile
+async function loadProfile() {
+  try {
+    const data = await api('GET', '/api/me');
+    document.getElementById('editBusinessName').value = data.business_name || '';
+    document.getElementById('editDisplayName').value = data.display_name || '';
+    document.getElementById('editBusinessDesc').value = data.business_description || '';
+  } catch(e) {}
+}
+
+document.getElementById('btnSaveProfile').addEventListener('click', async () => {
+  try {
+    await api('PUT', '/api/' + businessName + '/profile', {
+      display_name: document.getElementById('editDisplayName').value,
+      business_name: document.getElementById('editBusinessName').value,
+      business_description: document.getElementById('editBusinessDesc').value,
+    });
+    alert('Settings saved!');
+  } catch(e) { alert(e.message); }
+});
+
+// Chat link
+document.getElementById('btnChatLink').addEventListener('click', () => {
+  window.open('/' + businessName + '/chat', '_blank');
+});
+
+// Sign out
+document.getElementById('btnSignOut').addEventListener('click', () => {
+  localStorage.clear();
+  window.location.href = '/';
+});
+
+// Init
+loadStats();
+</script>
+</body>
+</html>

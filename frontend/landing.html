@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TriageDesk — AI Customer Support</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root {
+  --bg: #060a10;
+  --bg2: #0c1218;
+  --bg3: #111a24;
+  --border: #1a2535;
+  --primary: #10b981;
+  --primary-dim: rgba(16,185,129,0.12);
+  --cyan: #06b6d4;
+  --text: #f1f5f9;
+  --text2: #94a3b8;
+  --text3: #475569;
+}
+html,body{height:100%}
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+}
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 40px;
+  border-bottom: 1px solid var(--border);
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  font-size: 18px;
+}
+.logo-mark {
+  width: 36px;height:36px;
+  background: linear-gradient(135deg,var(--primary),var(--cyan));
+  border-radius: 10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:#fff;
+}
+.nav-links { display:flex;gap:12px; }
+.btn {
+  padding: 8px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+  text-decoration: none;
+  display: inline-flex;align-items:center;gap:6px;
+}
+.btn-outline {
+  border:1px solid var(--border);background:transparent;color:var(--text);
+}
+.btn-outline:hover{background:var(--bg2)}
+.btn-primary {
+  border:none;background:var(--primary);color:#fff;
+}
+.btn-primary:hover{background:#0ea572}
+.hero {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  text-align: center;
+}
+.hero-content { max-width: 640px; }
+.hero-badge {
+  display: inline-flex;align-items:center;gap:6px;
+  padding: 6px 14px;border-radius:20px;
+  background:var(--primary-dim);color:var(--primary);
+  font-size:12px;font-weight:600;margin-bottom:24px;
+}
+.hero h1 {
+  font-size: 48px;font-weight:800;line-height:1.15;
+  background: linear-gradient(135deg,#fff 40%,var(--primary),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:16px;
+}
+.hero p { font-size:18px;color:var(--text2);line-height:1.6;margin-bottom:32px; }
+.hero-actions { display:flex;gap:12px;justify-content:center; }
+.hero-actions .btn { padding: 12px 28px;font-size:16px; }
+.features {
+  padding: 60px 40px;
+  border-top: 1px solid var(--border);
+  display:grid;grid-template-columns:repeat(3,1fr);gap:24px;max-width:1000px;margin:0 auto;
+}
+.feature {
+  padding:24px;border-radius:12px;border:1px solid var(--border);background:var(--bg2);
+}
+.feature h3 { font-size:16px;font-weight:600;margin-bottom:8px; }
+.feature p { font-size:13px;color:var(--text2);line-height:1.5; }
+footer { padding:20px 40px;border-top:1px solid var(--border);text-align:center;font-size:13px;color:var(--text3); }
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">
+    <div class="logo-mark">TD</div>
+    TriageDesk
+  </div>
+  <div class="nav-links">
+    <a href="/login" class="btn btn-outline">Sign In</a>
+    <a href="/register" class="btn btn-primary">Get Started</a>
+  </div>
+</nav>
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">⚡ AI-Powered Customer Support</div>
+    <h1>Automate your support with AI agents</h1>
+    <p>Set up your AI customer support in minutes. No coding required. Your customers get instant, intelligent responses 24/7.</p>
+    <div class="hero-actions">
+      <a href="/register" class="btn btn-primary">Create Your Account</a>
+      <a href="/login" class="btn btn-outline">Sign In</a>
+    </div>
+  </div>
+</section>
+<div class="features">
+  <div class="feature"><h3>🤖 AI Agents</h3><p>Smart AI agents handle returns, order status, billing, and general inquiries automatically.</p></div>
+  <div class="feature"><h3>🎯 Instant Setup</h3><p>Create your account, add your products, and get your custom chat link in under a minute.</p></div>
+  <div class="feature"><h3>📊 Admin Dashboard</h3><p>Monitor conversations, manage products, and track performance from your admin panel.</p></div>
+</div>
+<footer>© 2026 TriageDesk. Multi-Agent Customer Support System.</footer>
+</body>
+</html>

@@ -22,4 +22,8 @@ class SentimentMonitor(BaseAgent):
 
     async def analyze(self, message: str) -> SentimentResult:
         result = await self.process(message)
-        return SentimentResult(**result)
+        if result.get("error"):
+            return SentimentResult(sentiment_score=0.0, override=False, override_reason="")
+        allowed = {"sentiment_score", "override", "override_reason"}
+        filtered = {k: v for k, v in result.items() if k in allowed}
+        return SentimentResult(**filtered)

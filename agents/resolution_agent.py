@@ -27,4 +27,12 @@ class ResolutionAgent(BaseAgent):
         self, message: str, context: Optional[Dict[str, Any]] = None
     ) -> ResolutionResult:
         raw = await super().process(message, context)
-        return ResolutionResult(**raw)
+        if raw.get("error"):
+            return ResolutionResult(
+                success=False,
+                action_taken="none",
+                details={"error": raw.get("error", "Resolution agent error")},
+            )
+        allowed = {"success", "action_taken", "details"}
+        filtered = {k: v for k, v in raw.items() if k in allowed}
+        return ResolutionResult(**filtered)

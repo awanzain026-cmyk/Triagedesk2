@@ -28,7 +28,7 @@ class TriageDeskClient:
         await self.http.aclose()
 
     async def health(self) -> Dict[str, Any]:
-        resp = await self.http.get(f"{self.base_url}/")
+        resp = await self.http.get(f"{self.base_url}/health")
         resp.raise_for_status()
         return resp.json()
 
@@ -56,7 +56,7 @@ class TriageDeskClient:
             },
         }
         resp = await self.http.post(
-            f"{self.base_url}/agents/{agent_name}/process",
+            f"{self.base_url}/orchestrate",
             json=payload,
         )
         resp.raise_for_status()
@@ -94,27 +94,12 @@ def example_http_requests(base_url: str = "http://localhost:8000"):
     # List all agents
     curl http://localhost:8000/agents
 
-    # Process with Triage agent
-    curl -X POST http://localhost:8000/agents/triage/process \\
-      -H "Content-Type: application/json" \\
-      -d '{"message": "I want to return my laptop", "context": {"customer_id": "CUST-001"}}'
-
-    # Process with Policy agent
-    curl -X POST http://localhost:8000/agents/policy/process \\
-      -H "Content-Type: application/json" \\
-      -d '{"message": "Return request for order ORD-123", "context": {"customer_id": "CUST-001"}}'
+    # Health check
+    curl http://localhost:8000/health
 
     # Full orchestration pipeline
     curl -X POST http://localhost:8000/orchestrate \\
       -H "Content-Type: application/json" \\
       -d '{"message": "I want to return my laptop", "context": {"customer_id": "CUST-001", "order_id": "ORD-123"}}'
-
-    # WebSocket: connect to single agent
-    wscat -c ws://localhost:8000/ws/agents/triage/process
-    # Send: {"message": "I want to return my laptop", "context": {"customer_id": "CUST-001"}}
-
-    # WebSocket: orchestration pipeline
-    wscat -c ws://localhost:8000/ws/orchestrate
-    # Send: {"message": "I want to return my laptop", "context": {"customer_id": "CUST-001", "order_id": "ORD-123"}}
     """
     pass

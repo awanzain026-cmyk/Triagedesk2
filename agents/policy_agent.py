@@ -26,4 +26,13 @@ class PolicyAgent(BaseAgent):
         self, message: str, context: Optional[Dict[str, Any]] = None
     ) -> PolicyResult:
         raw = await super().process(message, context)
-        return PolicyResult(**raw)
+        if raw.get("error"):
+            return PolicyResult(
+                eligible=False,
+                reason=raw.get("error", "Policy agent error"),
+                fraud_risk="unknown",
+                escalate=True,
+            )
+        allowed = {"eligible", "reason", "fraud_risk", "refund_amount", "escalate"}
+        filtered = {k: v for k, v in raw.items() if k in allowed}
+        return PolicyResult(**filtered)

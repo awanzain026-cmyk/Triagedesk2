@@ -82,4 +82,4 @@ class TriageOrchestrator(BaseAgent):
                 reason=sentiment.override_reason,
                 sentiment_skipped=skipped,
             )
-        return TriageResult(**raw, sentiment_skipped=skipped)
+        return TriageResult(**{k: v for k, v in raw.items() if k in TriageResult.model_fields}, sentiment_skipped=skipped)
