@@ -18,7 +18,7 @@ export function TryItLiveSection() {
           customerId: "DEMO-USER",
           customerName: "Demo Customer",
           message: formData.get("message"),
-          orderId: "ORD-DEMO-001",
+          orderId: formData.get("productId") as string || "ORD-DEMO-001",
           orderValue: parseFloat(formData.get("orderValue") as string),
           daysSincePurchase: parseInt(formData.get("daysSincePurchase") as string),
           productCategory: formData.get("productCategory") as string,

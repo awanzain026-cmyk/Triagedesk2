@@ -1,4 +1,5 @@
 import { PolicyResult, CustomerTicket, TicketIntent } from "@/lib/types/ticket"
+import { getProductById, getReturnWindowDays, isReturnEligible } from "@/lib/products"
 
 const BASE_URL = "https://sodeom.com/v1"
 const API_KEY = "free"
@@ -31,8 +32,13 @@ async function callLLM(messages: { role: string; content: string }[]): Promise<s
 export async function runPolicyAgent(params: { ticket: CustomerTicket; intent: TicketIntent }): Promise<PolicyResult> {
   const { ticket, intent } = params
   
+  const product = getProductById(ticket.orderId)
+  const returnWindow = product ? product.returnWindowDays : (ticket.productCategory === "Electronics" ? 15 : 30)
+  const returnEligible = product ? product.returnEligible : true
+  const fraudRiskLevel = ticket.previousReturns > 3 ? "high" : ticket.previousReturns > 1 ? "medium" : "low"
+
   const systemPrompt = `You are the Policy Agent for an e-commerce return system.
-Given the customer ticket details, validate eligibility and return ONLY valid JSON:
+Given the customer ticket details and product catalog info, validate eligibility and return ONLY valid JSON:
 {
   "eligible": <true|false>,
   "reason": <explanation>,
@@ -41,18 +47,25 @@ Given the customer ticket details, validate eligibility and return ONLY valid JS
 }
 
 Business rules to apply:
-- Return window: 30 days from purchase
+- Return window: ${returnWindow} days from purchase (product-specific)
+- Product returnable: ${returnEligible}
+- Product fraud risk level: ${fraudRiskLevel}
 - High fraud risk if previousReturns > 3
 - Orders over $500 require manager approval (escalate)
-- Electronics category has 15-day return window`
+- Food category: non-returnable (health/safety)
+- Software: returnable only if license not activated
+- Beauty opened items: case-by-case (check product conditions)`
 
   const userPrompt = `Customer Ticket:
 - Customer ID: ${ticket.customerId}
 - Order ID: ${ticket.orderId}
+- Product: ${product?.name || "Unknown"} (${ticket.productCategory})
+- Product Return Window: ${returnWindow} days
+- Product Returnable: ${returnEligible}
+- Product Fraud Risk: ${fraudRiskLevel}
 - Message: ${ticket.message}
 - Order Value: $${ticket.orderValue}
 - Days Since Purchase: ${ticket.daysSincePurchase}
-- Product Category: ${ticket.productCategory}
 - Previous Returns: ${ticket.previousReturns}
 - Intent: ${intent}`
 

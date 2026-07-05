@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
-import { Send, Loader2, CheckCircle, AlertCircle, Info, AlertTriangle } from "lucide-react"
+import { Send, Loader2, CheckCircle, AlertCircle, Package } from "lucide-react"
+import { products } from "@/lib/products"
 
 interface TryItLiveProps {
   onSubmit: (data: FormData) => Promise<void>
@@ -15,14 +16,28 @@ export function TryItLive({ onSubmit, isLoading, result, reset }: TryItLiveProps
   const reducedMotion = useReducedMotion()
   const [formData, setFormData] = useState({
     message: "",
+    productId: "",
     orderValue: "99.99",
     daysSincePurchase: "5",
     productCategory: "General",
     previousReturns: "0"
   })
 
+  const selectedProduct = formData.productId ? products.find(p => p.id === formData.productId) : null
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }))
+    const { name, value } = e.target
+    if (name === "productId") {
+      const product = products.find(p => p.id === value)
+      setFormData(prev => ({
+        ...prev,
+        productId: value,
+        productCategory: product?.category || "General",
+        orderValue: product?.price.toString() || "99.99"
+      }))
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }))
+    }
   }
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -69,6 +84,43 @@ export function TryItLive({ onSubmit, isLoading, result, reset }: TryItLiveProps
                   onChange={handleChange}
                   value={formData.message}
                 />
+              </div>
+
+              <div>
+                <label htmlFor="productId" className="block text-sm font-medium text-white/70 mb-2">
+                  Product <span className="text-alert">*</span>
+                </label>
+                <select
+                  id="productId"
+                  name="productId"
+                  required
+                  value={formData.productId}
+                  onChange={handleChange}
+                  className="w-full px-4 py-3 glass rounded-lg text-sm text-white border border-white/10 focus:border-primary/50 focus:outline-none transition-colors appearance-none bg-white/5"
+                >
+                  <option value="">Select a product...</option>
+                  {products.map(p => (
+                    <option key={p.id} value={p.id}>${p.price.toFixed(0)} - {p.name} ({p.category})</option>
+                  ))}
+                </select>
+                {selectedProduct && (
+                  <div className="mt-2 p-3 rounded-lg bg-white/5 border border-white/10 text-xs">
+                    <div className="flex items-center gap-2 text-white/70 font-medium mb-1">
+                      <Package className="w-3.5 h-3.5" />
+                      {selectedProduct.name}
+                    </div>
+                    <div className="text-white/40">
+                      ${selectedProduct.price.toFixed(2)} · {selectedProduct.category} · 
+                      Return window: {selectedProduct.returnWindowDays}d · 
+                      {selectedProduct.returnEligible ? (
+                        <span className="text-success">Returnable</span>
+                      ) : (
+                        <span className="text-alert">Non-returnable</span>
+                      )}
+                      {selectedProduct.warrantyMonths && ` · ${selectedProduct.warrantyMonths}mo warranty`}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

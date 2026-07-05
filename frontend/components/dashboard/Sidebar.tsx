@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Hexagon, LayoutDashboard, MessageCircle, Bot, Package, BarChart3, Settings, LogOut, X } from "lucide-react"
+import { Hexagon, LayoutDashboard, MessageCircle, Bot, Package, BarChart3, FlaskConical, Settings, LogOut, X } from "lucide-react"
 import { DASHBOARD_NAV } from "@/lib/constants"
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -11,6 +11,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Bot,
   Package,
   BarChart3,
+  FlaskConical,
   Settings,
 }
 

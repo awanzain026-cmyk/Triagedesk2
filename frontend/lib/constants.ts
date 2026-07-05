@@ -145,5 +145,6 @@ export const DASHBOARD_NAV = [
   { label: "Agents", href: "/dashboard/agents", icon: "Bot" as const },
   { label: "Products", href: "/dashboard/products", icon: "Package" as const },
   { label: "Analytics", href: "/dashboard/analytics", icon: "BarChart3" as const },
+  { label: "Test Suite", href: "/testing", icon: "FlaskConical" as const },
   { label: "Settings", href: "/dashboard/settings", icon: "Settings" as const },
 ] as const

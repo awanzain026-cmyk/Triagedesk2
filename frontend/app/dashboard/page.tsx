@@ -9,6 +9,7 @@ import { ConversationFeed } from "@/components/dashboard/ConversationFeed"
 import { AgentStatusPanel } from "@/components/dashboard/AgentStatusPanel"
 import { AnalyticsCharts } from "@/components/dashboard/AnalyticsCharts"
 import { ProductTable } from "@/components/dashboard/ProductTable"
+import { GuardrailsLog } from "@/components/dashboard/GuardrailsLog"
 
 export default function DashboardPage() {
   const [mobileSidebar, setMobileSidebar] = useState(false)
@@ -56,7 +57,10 @@ export default function DashboardPage() {
 
           <div className="flex flex-col lg:flex-row gap-4 mb-6">
             <ConversationFeed />
-            <AgentStatusPanel />
+            <div className="flex flex-col gap-4 w-full lg:w-[380px] xl:w-[420px] flex-shrink-0">
+              <AgentStatusPanel />
+              <GuardrailsLog />
+            </div>
           </div>
 
           <AnalyticsCharts />
