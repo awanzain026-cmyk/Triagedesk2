@@ -6,6 +6,7 @@ import { KPIDashboard } from "@/components/home/KPIDashboard"
 import { IntegrationsGrid } from "@/components/home/IntegrationsGrid"
 import { GuardrailsSection } from "@/components/home/GuardrailsSection"
 import { CTASection } from "@/components/home/CTASection"
+import { TryItLiveSection } from "@/components/home/TryItLiveSection"
 
 export default function HomePage() {
   return (
@@ -14,6 +15,7 @@ export default function HomePage() {
       <ComparisonTable />
       <AgentCards />
       <AgentFlowVisualizer />
+      <TryItLiveSection />
       <KPIDashboard />
       <IntegrationsGrid />
       <GuardrailsSection />
