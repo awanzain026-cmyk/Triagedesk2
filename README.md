@@ -20,8 +20,8 @@
 - **AI:** Sodeom API (GPT-4o)
 - **Deployment:** Vercel
 
-## Key Metrics
-| Metric | Value |
+## Design Targets
+| Metric | Target |
 |--------|-------|
 | Avg Resolution Time | < 30 seconds |
 | Automation Rate | > 80% |
@@ -29,12 +29,23 @@
 | Fraud Detection Rate | > 95% |
 | CSAT Score | > 4.5/5.0 |
 
+*Architected to hit these targets under normal load; not yet benchmarked against production traffic.*
+
 ## Test Suite
 100 test cases covering all agent scenarios — run at `/testing`
 
-## Quick Start
+## Getting Started
+
 ```bash
-cd frontend
+git clone https://github.com/awanzain026-cmyk/triagedesk.git
+cd triagedesk/frontend
 npm install
+echo "SODEOM_API_KEY=your_key_here" > .env.local
 npm run dev
 ```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## Author
+
+Built by [Muhammad Zain](https://portfolio-flax-tau-30.vercel.app/)
